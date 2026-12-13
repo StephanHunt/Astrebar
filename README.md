@@ -25,3 +25,11 @@ Assessment
 The structure follows a sensible three-stage model — diagnose through mock exams, build through targeted practice, reference through curated resources — which is well suited to standardized entrance testing. The inclusion of physical-readiness standards suggests coverage beyond the written component, which is a meaningful differentiator for uniformed service candidates.
 
 A few caveats: the page provides no information on question volume, exam-year coverage, or the specific jurisdictions or agencies targeted, and no pricing or access model is disclosed. Anyone considering it for serious preparation would want to sample a mock paper first to judge whether the question quality and currency match the actual examination format.
+
+<a href="https://astrebar.febre.workers.dev/">
+  <img src="https://github.com/user-attachments/assets/046f5283-88a4-447a-9650-def5b81ff544" alt="" width="150">
+</a>
+
+<a href="https://discord.gg/zAHpcrd9D">
+  <img src="https://github.com/user-attachments/assets/05fcab58-bde8-4662-b29e-7afd3a64995a" alt="" width="150">
+</a>
