@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
+import { FadeIn } from '../components/react/MotionPrimitives';
+---
+
+<BaseLayout title="Astrebar - 404 Page Not Found" pageTitleKey="page.title.404" errorPage={true}>
+	<main class="error-page">
+		<div class="error-watermark" aria-hidden="true">404</div>
+		<FadeIn client:load y={14}>
+			<div class="error-center">
+				<div class="error-mark" aria-hidden="true">
+					<BrandMark width={42} height={62} />
+				</div>
+				<h1 class="error-headline" data-i18n="err.title404">Page not found.</h1>
+				<p class="error-desc" data-i18n="err.desc404">
+					This page does not exist, please head back home and try again.
+				</p>
+				<div class="error-actions">
+					<a href="/" class="btn btn-error-pill" data-i18n="err.backHome">Back to homepage</a>
+				</div>
+			</div>
+		</FadeIn>
+	</main>
+</BaseLayout>

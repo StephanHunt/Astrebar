@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MockTestCatalogIsland from '../components/react/MockTestCatalogIsland';
+---
+
+<BaseLayout title="Astrebar - Mock Test" pageTitleKey="page.title.mock" activeNav="mock">
+	<main class="main-container">
+		<MockTestCatalogIsland client:load />
+	</main>
+</BaseLayout>

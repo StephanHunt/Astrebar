@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("astrebar_theme") || "system";
+        var isDark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (isDark) {
+          document.documentElement.setAttribute("data-theme", "dark");
+          document.documentElement.style.colorScheme = "dark";
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          document.documentElement.style.colorScheme = "light";
+        }
+        var lang = localStorage.getItem("astrebar_lang");
+        if (!lang) {
+          var rawU = localStorage.getItem("astrebar_user");
+          if (rawU) lang = JSON.parse(rawU).language;
+        }
+        if (lang === "th") {
+          document.documentElement.setAttribute("lang", "th");
+          document.documentElement.classList.add("i18n-pending");
+        }
+        document.documentElement.classList.add("nav-pending");
+      } catch (e) {}
+    })();
+  </script>
+  <title>Astrebar - Practice</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="alternate icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body data-page-title="page.title.practice">
+  <header>
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="index.html" class="brand">
+          <svg width="18" height="26" viewBox="0 0 336 498" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="72" height="291" rx="23" fill="currentColor" />
+            <path d="M 124 0 L 143 0 L 144 1 L 146 1 L 150 4 L 151 4 L 156 9 L 158 13 L 158 15 L 159 16 L 159 20 L 160 21 L 160 159 L 155 167 L 155 169 L 146 186 L 146 188 L 140 199 L 140 201 L 134 212 L 134 214 L 125 231 L 125 233 L 119 244 L 119 246 L 109 266 L 104 272 L 104 273 L 95 282 L 93 282 L 91 280 L 89 276 L 89 274 L 88 273 L 88 17 L 89 16 L 89 14 L 91 10 L 98 3 L 104 0 L 124 0 Z" fill="currentColor" />
+            <path d="M 211 0 L 231 0 L 237 3 L 244 10 L 246 14 L 246 16 L 247 17 L 247 273 L 246 274 L 246 276 L 244 280 L 242 282 L 240 282 L 231 273 L 231 272 L 226 266 L 216 246 L 216 244 L 210 233 L 210 231 L 201 214 L 201 212 L 195 201 L 195 199 L 189 188 L 189 186 L 180 169 L 180 167 L 175 159 L 175 21 L 176 20 L 176 16 L 177 15 L 177 13 L 179 9 L 184 4 L 185 4 L 189 1 L 191 1 L 192 0 L 211 0 Z" fill="currentColor" />
+            <rect x="263" y="0" width="72" height="291" rx="23" fill="currentColor" />
+            <path d="M 167 193 L 170 193 L 174 195 L 176 197 L 181 207 L 181 209 L 190 226 L 190 228 L 195 237 L 195 239 L 203 254 L 203 256 L 214 278 L 225 291 L 226 291 L 231 296 L 232 296 L 237 300 L 247 305 L 249 305 L 266 314 L 268 314 L 279 320 L 281 320 L 292 326 L 294 326 L 311 335 L 313 335 L 315 337 L 316 337 L 319 341 L 319 349 L 315 354 L 303 360 L 301 360 L 284 369 L 282 369 L 271 375 L 269 375 L 256 382 L 254 382 L 236 391 L 234 393 L 230 395 L 217 408 L 217 409 L 213 414 L 206 428 L 206 430 L 197 447 L 197 449 L 192 458 L 192 460 L 184 475 L 184 477 L 176 493 L 171 497 L 164 497 L 159 494 L 153 482 L 153 480 L 144 463 L 144 461 L 139 452 L 139 450 L 131 435 L 131 433 L 121 413 L 116 407 L 116 406 L 107 397 L 106 397 L 102 393 L 99 392 L 97 390 L 89 386 L 87 386 L 70 377 L 68 377 L 40 363 L 38 363 L 25 356 L 21 355 L 19 353 L 18 353 L 15 347 L 15 343 L 16 342 L 16 340 L 20 336 L 28 332 L 30 332 L 58 318 L 60 318 L 75 310 L 77 310 L 90 303 L 92 303 L 96 301 L 98 299 L 101 298 L 104 295 L 105 295 L 117 283 L 117 282 L 120 279 L 121 276 L 123 274 L 125 270 L 125 268 L 134 251 L 134 249 L 140 238 L 140 236 L 156 204 L 156 202 L 158 198 L 162 194 L 167 193 Z" fill="currentColor" />
+          </svg>
+          <span>Astrebar</span>
+        </a>
+        <nav class="nav-links">
+          <a href="mock-test.html" class="nav-link" data-i18n="nav.mock">Mock Test</a>
+          <a href="practice.html" class="nav-link active" data-i18n="nav.practice">Practice</a>
+          <a href="resource.html" class="nav-link" data-i18n="nav.resource">Resource</a>
+          <a href="about.html" class="nav-link" data-i18n="nav.about">About</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <button type="button" class="btn btn-ghost" onclick="openAuthModal(false)" data-i18n="nav.login">Log in</button>
+        <button type="button" class="btn btn-primary" onclick="openAuthModal(true)" data-i18n="nav.join">Join for free</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="pageContent">
+  <main class="main-container">
+    <div class="page-header">
+      <div>
+        <div class="page-icon"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+            <path d="m15 5 4 4" />
+          </svg></div>
+        <h1 class="page-title" data-i18n-html="practice.title">Focused <span class="highlight-yellow">practice</span> lessons.</h1>
+        <p class="page-subtitle" data-i18n="practice.subtitle">Review key concepts, set your focus timer, and work through exam-style questions with
+          step-by-step explanations.</p>
+      </div>
+      <button type="button" class="btn btn-primary" id="addLessonBtn" style="display:none;" onclick="openAddLessonModal()" data-i18n="practice.addLessonBtn">+ Add Lesson</button>
+    </div>
+
+    <div class="practice-layout">
+      <aside>
+        <div class="timer-widget">
+          <div class="timer-label">
+            <span data-i18n="practice.timerLabel">Focus Timer</span>
+            <span id="timerStatus" data-i18n="practice.timerReady">Ready</span>
+          </div>
+          <div class="timer-display" id="timerDisplay">25:00</div>
+          <div class="timer-presets">
+            <button type="button" class="preset-btn" data-mins="15" onclick="setTimerMinutes(15, this)" data-i18n="practice.preset15">15m</button>
+            <button type="button" class="preset-btn active" data-mins="25" onclick="setTimerMinutes(25, this)" data-i18n="practice.preset25">25m</button>
+            <button type="button" class="preset-btn" data-mins="45" onclick="setTimerMinutes(45, this)" data-i18n="practice.preset45">45m</button>
+            <button type="button" class="preset-btn" data-mins="60" onclick="setTimerMinutes(60, this)" data-i18n="practice.preset60">60m</button>
+          </div>
+          <div class="timer-custom-row">
+            <input type="number" id="timerCustomInput" class="timer-custom-input" min="1" max="300" step="1" placeholder="Custom mins..." data-i18n-placeholder="practice.customPh" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCustomTimer('timerCustomInput');}">
+            <button type="button" class="timer-custom-btn" onclick="applyCustomTimer('timerCustomInput')" data-i18n="practice.setCustom">Set</button>
+          </div>
+          <div class="timer-controls">
+            <button class="btn-timer-start" id="timerToggleBtn" onclick="toggleTimer()" data-i18n="practice.timerStart">Start Focus</button>
+            <button class="btn-timer-reset" onclick="resetTimer()" data-i18n="practice.timerReset">Reset</button>
+          </div>
+        </div>
+
+        <div class="lesson-list">
+          <div class="lesson-list-title" data-i18n="practice.lessonsTitle">Practice Lessons</div>
+          <div id="lessonMenu"></div>
+        </div>
+      </aside>
+
+      <div class="practice-workspace">
+        <div class="practice-mode-bar">
+          <div class="pill-group">
+            <button type="button" class="pill active" id="practiceTabLessons" onclick="setPracticeMode('lessons')" data-i18n="practice.tabLessons">Lessons</button>
+            <button type="button" class="pill" id="practiceTabMistakes" onclick="setPracticeMode('mistakes')">
+              <span data-i18n="practice.tabMistakes">Mistake Bank</span>
+              <span class="mistake-pill-count" id="mistakeCountBadge">0</span>
+            </button>
+          </div>
+          <div class="practice-stats-chip" id="practiceAccuracyBadge"></div>
+        </div>
+
+        <div id="lessonsWorkspace">
+          <div class="practice-question-body">
+            <div class="lesson-notes" id="lessonSummary"></div>
+            <div class="question-counter" id="questionCounter">Question 1 of 10</div>
+            <div class="question-text" id="questionText"></div>
+            <div class="options-list" id="optionsList"></div>
+          </div>
+
+          <div class="workspace-nav">
+            <button type="button" class="btn btn-outline" id="prevQuestionBtn" style="display:none;" onclick="prevQuestion()" data-i18n="practice.prev">← Previous</button>
+            <div class="workspace-nav-actions">
+              <button type="button" class="btn btn-primary" id="checkAnswerBtn" onclick="checkAnswer()" data-i18n="practice.check">Check Answer</button>
+              <button type="button" class="btn btn-outline" id="nextQuestionBtn" onclick="nextQuestion()" data-i18n="practice.next">Next →</button>
+            </div>
+          </div>
+
+          <div class="explanation-box" id="explanationBox"></div>
+        </div>
+
+        <div id="mistakesWorkspace" style="display:none;"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="addLessonModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 data-i18n="practice.modalAddTitle">Add Practice Lesson</h3>
+        <button type="button" class="btn btn-ghost" onclick="closeAddLessonModal()">✕</button>
+      </div>
+      <form id="addLessonForm" onsubmit="handleAddLessonSubmit(event)">
+        <div class="form-group">
+          <label data-i18n="practice.fieldTitle">Lesson Title</label>
+          <input type="text" id="lessonTitleInput" placeholder="e.g., Lesson 5: Logical Reasoning" data-i18n-placeholder="practice.fieldTitlePh" required>
+        </div>
+        <div class="form-group">
+          <label data-i18n="practice.fieldSubject">Subject / Subtitle</label>
+          <input type="text" id="lessonSubtitleInput" placeholder="e.g., General Ability • 1 Question" data-i18n-placeholder="practice.fieldSubjectPh" required>
+        </div>
+        <div class="form-group">
+          <label data-i18n="practice.fieldSummary">Concept Summary</label>
+          <textarea id="lessonSummaryInput" rows="2" class="auth-input" placeholder="Key rule or tip for this lesson..." data-i18n-placeholder="practice.fieldSummaryPh" required></textarea>
+        </div>
+        <div class="form-group">
+          <label data-i18n="practice.fieldQuestion">Question</label>
+          <textarea id="lessonQuestionInput" rows="2" class="auth-input" placeholder="Enter exam question..." data-i18n-placeholder="practice.fieldQuestionPh" required></textarea>
+        </div>
+        <div class="lesson-opts-grid">
+          <div class="form-group"><label>A</label><input type="text" id="lessonOpt0" required></div>
+          <div class="form-group"><label>B</label><input type="text" id="lessonOpt1" required></div>
+          <div class="form-group"><label>C</label><input type="text" id="lessonOpt2" required></div>
+          <div class="form-group"><label>D</label><input type="text" id="lessonOpt3" required></div>
+        </div>
+        <div class="form-group">
+          <label data-i18n="practice.fieldCorrect">Correct Option</label>
+          <select id="lessonAnswerInput">
+            <option value="0">A</option>
+            <option value="1">B</option>
+            <option value="2">C</option>
+            <option value="3">D</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-i18n="practice.fieldExplanation">Explanation</label>
+          <textarea id="lessonExplanationInput" rows="2" class="auth-input" required></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeAddLessonModal()" data-i18n="mock.cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" data-i18n="practice.saveLessonBtn">Save Lesson</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  </div>
+
+  <footer>
+    <div data-i18n="footer.copy">© 2026 Astrebar · Uniformed service exam preparation</div>
+  </footer>
+
+  <script src="i18n.js"></script>
+  <script src="notify.js"></script>
+  <script src="auth.js"></script>
+  <script src="router.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>

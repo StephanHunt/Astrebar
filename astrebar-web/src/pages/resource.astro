@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ResourceHubIsland from '../components/react/ResourceHubIsland';
+---
+
+<BaseLayout title="Astrebar - Resource" pageTitleKey="page.title.resource" activeNav="resource">
+	<main class="main-container">
+		<ResourceHubIsland client:load />
+	</main>
+</BaseLayout>

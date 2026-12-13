@@ -1,0 +1,238 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { FadeIn } from '../components/react/MotionPrimitives';
+---
+
+<BaseLayout title="Astrebar - About" pageTitleKey="page.title.about" activeNav="about">
+	<main class="main-container">
+		<FadeIn client:load y={12}>
+			<div class="page-header">
+				<div>
+					<div class="page-icon">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="12" cy="12" r="10"></circle>
+							<polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+						</svg>
+					</div>
+					<h1 class="page-title" data-i18n-html="about.title">
+						About <span class="highlight-yellow">Astrebar</span> & how it works.
+					</h1>
+					<p class="page-subtitle" data-i18n="about.subtitle">
+						A calm, distraction-free study workspace built specifically for Thai uniformed-service entrance
+						examinations.
+					</p>
+				</div>
+			</div>
+		</FadeIn>
+
+		<FadeIn client:visible delay={0.04} y={10}>
+			<div class="about-stats-grid">
+				<div class="about-stat-card">
+					<div class="about-stat-value">75</div>
+					<div class="about-stat-label" data-i18n="about.statPdfs">Full-Length Exam PDFs</div>
+				</div>
+				<div class="about-stat-card">
+					<div class="about-stat-value">4</div>
+					<div class="about-stat-label" data-i18n="about.statBranches">Uniformed Service Branches</div>
+				</div>
+				<div class="about-stat-card">
+					<div class="about-stat-value">EN · TH</div>
+					<div class="about-stat-label" data-i18n="about.statBilingual">Bilingual Interface</div>
+				</div>
+				<div class="about-stat-card">
+					<div class="about-stat-value" data-i18n="about.statFreeVal">Free</div>
+					<div class="about-stat-label" data-i18n="about.statFree">Zero Ads or Clutter</div>
+				</div>
+			</div>
+		</FadeIn>
+
+		<FadeIn client:visible delay={0.06} y={12}>
+			<section class="about-block">
+				<div class="card about-mission-card">
+					<div>
+						<div class="badge-row">
+							<span class="badge badge-pdf" data-i18n="about.missionBadge">Our Mission</span>
+						</div>
+						<h2 class="card-title about-card-heading" data-i18n="about.missionTitle">Why we built Astrebar</h2>
+						<p class="about-prose" data-i18n="about.missionP1">
+							Candidates preparing for Royal Thai Police NCO and Armed Forces Academies Preparatory School exams
+							often spend valuable study hours searching scattered PDFs across social media groups, studying
+							without structure, or practicing untimed.
+						</p>
+						<p class="about-prose" data-i18n="about.missionP2">
+							Astrebar brings verified past-style exam papers, guided topic drills with step-by-step explanations,
+							high-yield formulas and legal rules, and a persistent Focus Timer together into a single,
+							distraction-free workspace.
+						</p>
+					</div>
+				</div>
+			</section>
+		</FadeIn>
+
+		<FadeIn client:visible delay={0.06} y={12}>
+			<section class="about-block">
+				<div class="section-heading">
+					<h2 data-i18n="about.howHeading">How Astrebar works</h2>
+					<p data-i18n="about.howSub">A structured 4-step workflow from daily topic review to full exam simulation.</p>
+				</div>
+
+				<div class="about-steps-grid">
+					<div class="card about-step-card">
+						<div>
+							<div class="about-step-num">01</div>
+							<h3 class="card-title" data-i18n="about.step1Title">Sign in & choose your branch</h3>
+							<p class="card-desc" data-i18n="about.step1Desc">
+								Create a free account via Email or Discord, select your uniformed-service badge, and sync your
+								preferences across Light or Dark mode.
+							</p>
+						</div>
+					</div>
+					<div class="card about-step-card">
+						<div>
+							<div class="about-step-num">02</div>
+							<h3 class="card-title" data-i18n="about.step2Title">Master concepts in Practice</h3>
+							<p class="card-desc" data-i18n="about.step2Desc">
+								Work through bite-sized topic lessons with instant answer verification and clear step-by-step
+								explanations for every question.
+							</p>
+						</div>
+					</div>
+					<div class="card about-step-card">
+						<div>
+							<div class="about-step-num">03</div>
+							<h3 class="card-title" data-i18n="about.step3Title">Simulate real exams with PDFs</h3>
+							<p class="card-desc" data-i18n="about.step3Desc">
+								Filter 75 exam papers by academy or Police NCO subject, preview or download PDFs, and run the
+								persistent Focus Timer to build pacing.
+							</p>
+						</div>
+					</div>
+					<div class="card about-step-card">
+						<div>
+							<div class="about-step-num">04</div>
+							<h3 class="card-title" data-i18n="about.step4Title">Track syllabus & Stage 2 readiness</h3>
+							<p class="card-desc" data-i18n="about.step4Desc">
+								Check off all core written-exam pillars in Resource, review high-yield law & math rules, and
+								prepare early for physical fitness benchmarks.
+							</p>
+						</div>
+					</div>
+				</div>
+			</section>
+		</FadeIn>
+
+		<FadeIn client:visible delay={0.06} y={12}>
+			<section class="about-block">
+				<div class="section-heading">
+					<h2 data-i18n="about.branchesHeading">Uniformed branches covered</h2>
+					<p data-i18n="about.branchesSub">
+						Tailored exam archives and profile badges for Thailand's four uniformed services.
+					</p>
+				</div>
+
+				<div class="about-branches-grid">
+					<div class="card about-branch-card">
+						<div class="about-branch-top">
+							<span class="about-branch-emblem about-emblem-army">
+								<img src="/badges/army.webp" alt="" decoding="async" loading="lazy" />
+							</span>
+							<div>
+								<h3 class="card-title" style="margin-bottom:2px;" data-i18n="badge.army">Royal Thai Army</h3>
+								<span class="about-branch-sub" data-i18n="about.armySub">CRMA Cadet (จปร.) & Army NCO</span>
+							</div>
+						</div>
+						<p class="card-desc" style="margin-bottom:0;" data-i18n="about.armyDesc">
+							Mathematics, science, English, and Thai entrance papers aligned with Chulachomklao Royal Military
+							Academy standards.
+						</p>
+					</div>
+
+					<div class="card about-branch-card">
+						<div class="about-branch-top">
+							<span class="about-branch-emblem about-emblem-navy">
+								<img src="/badges/navy.webp" alt="" decoding="async" loading="lazy" />
+							</span>
+							<div>
+								<h3 class="card-title" style="margin-bottom:2px;" data-i18n="badge.navy">Royal Thai Navy</h3>
+								<span class="about-branch-sub" data-i18n="about.navySub">Royal Thai Naval Academy</span>
+							</div>
+						</div>
+						<p class="card-desc" style="margin-bottom:0;" data-i18n="about.navyDesc">
+							Comprehensive academic mock exams and swimming/endurance benchmarks for Naval Cadet candidates.
+						</p>
+					</div>
+
+					<div class="card about-branch-card">
+						<div class="about-branch-top">
+							<span class="about-branch-emblem about-emblem-airforce">
+								<img src="/badges/airforce.webp" alt="" decoding="async" loading="lazy" />
+							</span>
+							<div>
+								<h3 class="card-title" style="margin-bottom:2px;" data-i18n="badge.airforce">
+									Royal Thai Air Force
+								</h3>
+								<span class="about-branch-sub" data-i18n="about.airforceSub">Royal Thai Air Force Academy</span>
+							</div>
+						</div>
+						<p class="card-desc" style="margin-bottom:0;" data-i18n="about.airforceDesc">
+							Intensive quantitative reasoning, physics/science fundamentals, and English proficiency drills for Air
+							Force Cadet exams.
+						</p>
+					</div>
+
+					<div class="card about-branch-card">
+						<div class="about-branch-top">
+							<span class="about-branch-emblem about-emblem-police">
+								<img src="/badges/police.webp" alt="" decoding="async" loading="lazy" />
+							</span>
+							<div>
+								<h3 class="card-title" style="margin-bottom:2px;" data-i18n="badge.police">Royal Thai Police</h3>
+								<span class="about-branch-sub" data-i18n="about.policeSub">
+									Police NCO (Patrol, Admin & Forensics)
+								</span>
+							</div>
+						</div>
+						<p class="card-desc" style="margin-bottom:0;" data-i18n="about.policeDesc">
+							General ability, criminal & procedural law, Police Act, Thai language, IT, social ethics, and Stage 2
+							physical standards.
+						</p>
+					</div>
+				</div>
+			</section>
+		</FadeIn>
+
+		<FadeIn client:visible delay={0.06} y={12}>
+			<section class="about-block">
+				<div class="card about-team-card">
+					<div>
+						<div class="badge-row">
+							<span class="badge" data-i18n="about.teamBadge">Team & Platform</span>
+							<span class="badge badge-success" data-i18n="about.securityBadge">2FA & Discord Verified</span>
+						</div>
+						<h2 class="card-title about-card-heading" data-i18n="about.teamTitle">
+							Built by students & engineers who care about clarity
+						</h2>
+						<p class="about-prose" data-i18n="about.teamDesc">
+							Developed by a team from Wachirathamsatit School with backend, authentication, and security
+							engineering (TOTP 2FA, Hybrid OTP, and Discord community integration) by Aiyakarn Junsook.
+						</p>
+						<div class="about-credits-inline">
+							<div class="about-credit-item">
+								<span class="about-credit-role" data-i18n="home.builtBy">Built by team from</span>
+								<span class="school-mark" data-i18n="home.schoolName">WACHIRATHAMSATIT SCHOOL</span>
+							</div>
+							<div class="about-credit-item">
+								<span class="about-credit-role" data-i18n="home.backendBy">Backend by</span>
+								<span class="partner-mark" data-i18n="home.farnName">Aiyakarn Junsook</span>
+							</div>
+						</div>
+					</div>
+					<div class="about-cta-bar">
+						<a href="/practice" class="btn btn-primary" data-i18n="about.ctaPractice">Start Practicing →</a>
+						<a href="/mock-test" class="btn btn-outline" data-i18n="about.ctaMock">Browse 75 Mock Tests</a>
+					</div>
+				</div>
+			</section>
+		</FadeIn>
+	</main>
+</BaseLayout>

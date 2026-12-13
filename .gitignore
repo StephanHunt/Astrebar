@@ -1,0 +1,4 @@
+.env
+.users_data.json
+.study_progress.json
+node_modules/

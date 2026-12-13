@@ -1,0 +1,1 @@
+import{n as e,r as t}from"./i18n.Dh7SB2KK.js";function n(){e(t())}n(),document.addEventListener(`astro:page-load`,n);

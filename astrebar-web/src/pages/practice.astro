@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PracticeHubIsland from '../components/react/PracticeHubIsland';
+---
+
+<BaseLayout title="Astrebar - Practice" pageTitleKey="page.title.practice" activeNav="practice">
+	<main class="main-container">
+		<PracticeHubIsland client:load />
+	</main>
+</BaseLayout>
