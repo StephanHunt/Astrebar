@@ -256,7 +256,7 @@ async function sendDiscordDm(
 				{
 					title,
 					description,
-					color: 0xeab308,
+					color: 0x93c572,
 					fields: [
 						{ name: 'Verification Code', value: `**\`${code}\`**`, inline: true },
 						{ name: 'Reference', value: `\`${refCode}\``, inline: true },

@@ -6812,7 +6812,7 @@ async function sendDiscordDm(env, discordId, title, description, code, refCode) 
 		body: JSON.stringify({ embeds: [{
 			title,
 			description,
-			color: 0xeab308,
+			color: 9684338,
 			fields: [{
 				name: "Verification Code",
 				value: `**\`${code}\`**`,
@@ -7987,4 +7987,4 @@ var ALL = async ({ request }) => {
 var page = () => ____route__exports;
 export { page };
 
-//# sourceMappingURL=_.._CRsBwcyF.mjs.map
+//# sourceMappingURL=_.._DnsbAmEx.mjs.map

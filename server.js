@@ -117,7 +117,7 @@ async function sendDiscordDmOtp(discordId, phoneDisplay, code, refCode) {
         {
           title: "Astrebar Verification Code",
           description: `Use this OTP code to verify your phone number **${phoneDisplay}** on Astrebar.`,
-          color: 0xEAB308,
+          color: 0x93C572,
           fields: [
             { name: "OTP Code", value: `\`${code}\``, inline: true },
             { name: "Ref", value: `\`${refCode}\``, inline: true },

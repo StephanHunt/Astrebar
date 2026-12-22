@@ -20,7 +20,7 @@
 
 ## 2. Visual Theme, Concept & Design Style
 
-Astrebar follows a **Notion-inspired editorial minimalism** paired with a crisp **Astrebar Signature Gold/Yellow** brand accent.
+Astrebar follows a **Notion-inspired editorial minimalism** paired with a crisp **Astrebar Pistachio Green (`#93C572`)** brand accent.
 
 ### Color System (`styles.css`)
 | Role | Light Mode (`:root`) | Dark Mode (`[data-theme="dark"]`) |
@@ -32,8 +32,8 @@ Astrebar follows a **Notion-inspired editorial minimalism** paired with a crisp 
 | Primary Text (`--text`) | `#37352F` | `rgba(255, 255, 255, 0.86)` |
 | Muted Text (`--text-muted`) | `rgba(55, 53, 47, 0.65)` | `rgba(255, 255, 255, 0.55)` |
 | Hairline Border (`--border`) | `#E2E2E7` | `#2F2F2F` |
-| **Brand Accent (`--accent`)** | **`#EAB308`** (hover `#D9A406`) | **`#FACC15`** (hover `#EAB308`) |
-| Text Highlight (`--highlight-bg`) | `#F8DF8B` (soft badge `#F7E8B5`) | `#3F3A28` |
+| **Brand Accent (`--accent`)** | **`#93C572`** (hover `#80B65E`) | **`#93C572`** (hover `#A4D086`) |
+| Text Highlight (`--highlight-bg`) | `#D7EBCA` (soft badge `#E3F0D8`) | `#2B3B24` |
 | Text on Accent (`--on-accent`) | `#1F1D1A` | `#1F1D1A` |
 | Semantic Green / Red | `#448361` / `#D44C47` | `#4DAB9A` / `#FF7369` |
 
