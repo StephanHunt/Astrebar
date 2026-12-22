@@ -1148,7 +1148,7 @@ export default function NavbarAuthIsland() {
 											<p className="panel-desc">{t('dash.subtitle', undefined, lang)}</p>
 											<div className="about-stats-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
 												<div className="about-stat-card">
-													<div className="about-stat-value">{completedCount} / 75</div>
+													<div className="about-stat-value">{completedCount} / 31</div>
 													<div className="about-stat-label">{t('dash.mocksCompleted', undefined, lang)}</div>
 												</div>
 												<div className="about-stat-card">

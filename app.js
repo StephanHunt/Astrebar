@@ -2012,57 +2012,57 @@ async function deletePracticeLesson(lessonId) {
 ============================================================================ */
 const BRANCH_RESOURCE_DATA = {
   police: {
-    defaultDate: "2027-02-28",
+    defaultDate: "2027-03-14",
     en: {
-      examTitle: "Royal Thai Police NCO Written Exam",
-      examNote: "Typical recruitment window: Jan–Mar. Customize your official test date on the right.",
-      checklistTitle: "Police NCO Core Study Checklist",
-      checklistDesc: "Track your mastery across all 6 core Royal Thai Police NCO examination subjects.",
-      fitnessHint: "Royal Thai Police Stage 2 physical test benchmarks (1,000m Run, 50m Sprint, 25m Swim, Broad Jump).",
+      examTitle: "Royal Police Cadet Academy Prep Exam",
+      examNote: "Typical written exam window: March. Customize your exact exam date on the right.",
+      checklistTitle: "Police Cadet Core Study Checklist",
+      checklistDesc: "Track mastery across all 6 core Armed Forces Prep (Police branch / RPCA) exam subjects.",
+      fitnessHint: "Armed Forces Prep Cadet Stage 2 physical score estimator (1,000m Run, Pull-ups, Sit-ups, Push-ups, 50m Swim).",
       checklist: [
-        { key: "p1", html: "<strong>General Ability:</strong> Number series, percentages, ratios, equations & logical reasoning" },
-        { key: "p2", html: "<strong>Criminal & Procedural Law:</strong> Arrest warrants, self-defense, jurisdiction & Police Act" },
-        { key: "p3", html: "<strong>Thai Language:</strong> Reading comprehension, formal idioms & sentence structure" },
-        { key: "p4", html: "<strong>English:</strong> Tenses, If-clauses, vocabulary, error ID & conversation" },
-        { key: "p5", html: "<strong>IT & Computer Basics:</strong> Cybersecurity, networking, Office tools & digital literacy" },
-        { key: "p6", html: "<strong>Social Ethics & Civic Duties:</strong> Constitution, ASEAN, ethics & current national affairs" }
+        { key: "p1", html: "<strong>Mathematics (High Weight):</strong> Sets, logic, functions, trigonometry, vectors & probability" },
+        { key: "p2", html: "<strong>Physics:</strong> Kinematics, Newton's laws, work-energy, electricity & fluids" },
+        { key: "p3", html: "<strong>Chemistry & Biology:</strong> Stoichiometry, acid-base, atomic structure & basic genetics" },
+        { key: "p4", html: "<strong>English:</strong> Reading passages, cloze tests, grammar accuracy & vocabulary" },
+        { key: "p5", html: "<strong>Thai Language:</strong> Reading comprehension, formal idioms, royal vocabulary & literature" },
+        { key: "p6", html: "<strong>Social Studies & History:</strong> Constitution, Thai history, geography & civic duties" }
       ],
       formulas: [
-        { tag: "Speed, Distance & Time", val: "Distance = Speed × Time &nbsp;|&nbsp; Avg Speed = Total Distance ÷ Total Time" },
-        { tag: "Percentage Change", val: "% Change = [(New − Old) ÷ Old] × 100" },
-        { tag: "If-Clause Type 2", val: "If + Past Simple (V.2 / were), Subject + would + V.inf" },
-        { tag: "Warrantless Arrest", val: "Permitted in flagrante delicto (caught in the act) or urgent statutory pursuit." }
+        { tag: "Uniform Acceleration (Physics)", val: "v = u + at &nbsp;|&nbsp; s = ut + ½at² &nbsp;|&nbsp; v² = u² + 2as" },
+        { tag: "Work & Kinetic Energy", val: "W = F·s·cosθ &nbsp;|&nbsp; Ek = ½mv² &nbsp;|&nbsp; Ep = mgh" },
+        { tag: "Quadratic Formula", val: "x = [−b ± √(b² − 4ac)] ÷ 2a" },
+        { tag: "If-Clause Type 2", val: "If + Past Simple (V.2 / were), Subject + would + V.inf" }
       ],
       standards: [
-        { tag: "1,000m Run Benchmark", val: "Target under 4:15 mins (Male) / 5:15 mins (Female) for full score." },
-        { tag: "50m Sprint & 25m Swim", val: "Sprint under 7.2s (Male) / 8.5s (Female); swim 25m continuously without touching floor." },
-        { tag: "Required Application Folder", val: "National ID, house registration, transcript, medical certificate & criminal background check." }
+        { tag: "8-Station Cadet Physical Test", val: "Includes 1,000m run, pull-ups, sit-ups, push-ups, 50m swim, shuttle run, sit-and-reach & standing jump." },
+        { tag: "Swimming Requirement", val: "50m freestyle/breaststroke — under 45s yields top tier points; no resting on pool floor." },
+        { tag: "Stage 2 Medical & Documents", val: "National ID, transcript, medical/vision certificate & Royal Police Cadet application slip." }
       ]
     },
     th: {
-      examTitle: "สอบข้อเขียนนักเรียนนายสิบตำรวจ (นสต.)",
-      examNote: "ช่วงรับสมัคร/สอบโดยประมาณ: ม.ค.–มี.ค. สามารถปรับวันสอบเป้าหมายของตนเองได้ด้านขวา",
-      checklistTitle: "เช็กลิสต์เตรียมสอบนายสิบตำรวจ 6 วิชาหลัก",
-      checklistDesc: "ติดตามความคืบหน้าการอ่านครบทุกหมวดวิชาของสนามสอบนายสิบตำรวจ",
-      fitnessHint: "คำนวณคะแนนทดสอบสมรรถภาพร่างกายรอบ 2 นายสิบตำรวจ (วิ่ง 1,000 ม., วิ่ง 50 ม., ว่ายน้ำ, ยืนกระโดดไกล)",
+      examTitle: "สอบภาควิชาการนักเรียนเตรียมทหาร เหล่าตำรวจ (นรต.)",
+      examNote: "ช่วงสอบรอบแรกโดยประมาณ: มีนาคม สามารถกำหนดวันสอบเป้าหมายจริงของตนเองได้ด้านขวา",
+      checklistTitle: "เช็กลิสต์เตรียมสอบเตรียมทหาร เหล่าตำรวจ (นรต.)",
+      checklistDesc: "ติดตามความคืบหน้าการอ่านครบ 6 กลุ่มวิชาหลักของสนามสอบเตรียมทหาร เหล่าตำรวจ (นายร้อยตำรวจ)",
+      fitnessHint: "ประมาณการคะแนนพลศึกษารอบ 2 เตรียมทหาร (วิ่ง 1,000 ม., ดึงข้อ, ลุกนั่ง, ดันพื้น, ว่ายน้ำ 50 ม.)",
       checklist: [
-        { key: "p1", html: "<strong>ความสามารถทั่วไป:</strong> อนุกรม ร้อยละ อัตราส่วน สมการ และเงื่อนไขสัญลักษณ์" },
-        { key: "p2", html: "<strong>กฎหมายอาญาและ ป.วิ.อาญา:</strong> การจับกุม-ค้น การป้องกันโดยชอบ และ พ.ร.บ.ตำรวจ" },
-        { key: "p3", html: "<strong>ภาษาไทย:</strong> การอ่านจับใจความ สำนวน คำราชาศัพท์ และการเรียงประโยค" },
-        { key: "p4", html: "<strong>ภาษาอังกฤษ:</strong> Tenses, If-Clause, คำศัพท์ และบทสนทนา" },
-        { key: "p5", html: "<strong>เทคโนโลยีสารสนเทศ:</strong> ความปลอดภัยไซเบอร์ เครือข่าย และโปรแกรมสำนักงาน" },
-        { key: "p6", html: "<strong>สังคม วัฒนธรรม และจริยธรรม:</strong> รัฐธรรมนูญ หน้าที่พลเมือง และเหตุการณ์ปัจจุบัน" }
+        { key: "p1", html: "<strong>คณิตศาสตร์ (น้ำหนักสูง):</strong> เซต ตรรกศาสตร์ ฟังก์ชัน ตรีโกณมิติ เวกเตอร์ และความน่าจะเป็น" },
+        { key: "p2", html: "<strong>ฟิสิกส์:</strong> การเคลื่อนที่ กฎนิวตัน งาน-พลังงาน ไฟฟ้า และของไหล" },
+        { key: "p3", html: "<strong>เคมีและชีววิทยา:</strong> ปริมาณสารสัมพันธ์ กรด-เบส โครงสร้างอะตอม และพันธุศาสตร์พื้นฐาน" },
+        { key: "p4", html: "<strong>ภาษาอังกฤษ:</strong> Reading, Cloze Test, ไวยากรณ์ และคำศัพท์เชิงวิชาการ" },
+        { key: "p5", html: "<strong>ภาษาไทย:</strong> การอ่านจับใจความ สำนวน คำราชาศัพท์ และวรรณคดี" },
+        { key: "p6", html: "<strong>สังคมศึกษาและประวัติศาสตร์:</strong> รัฐธรรมนูญ ประวัติศาสตร์ไทย ภูมิศาสตร์ และหน้าที่พลเมือง" }
       ],
       formulas: [
-        { tag: "ระยะทาง อัตราเร็ว และเวลา", val: "ระยะทาง = อัตราเร็ว × เวลา &nbsp;|&nbsp; ความเร็วเฉลี่ย = ระยะทางรวม ÷ เวลารวม" },
-        { tag: "ร้อยละการเปลี่ยนแปลง", val: "% การเปลี่ยนแปลง = [(ค่าใหม่ − ค่าเดิม) ÷ ค่าเดิม] × 100" },
-        { tag: "If-Clause แบบที่ 2", val: "If + Past Simple (V.2 / were), Subject + would + V.inf" },
-        { tag: "การจับกุมโดยไม่มีหมายจับ", val: "ทำได้เมื่อพบการกระทำความผิดซึ่งหน้า หรือมีเหตุจำเป็นเร่งด่วนตามกฎหมาย" }
+        { tag: "การเคลื่อนที่ความเร่งคงที่", val: "v = u + at &nbsp;|&nbsp; s = ut + ½at² &nbsp;|&nbsp; v² = u² + 2as" },
+        { tag: "งานและพลังงาน", val: "W = F·s·cosθ &nbsp;|&nbsp; Ek = ½mv² &nbsp;|&nbsp; Ep = mgh" },
+        { tag: "สูตรสมการกำลังสอง", val: "x = [−b ± √(b² − 4ac)] ÷ 2a" },
+        { tag: "If-Clause แบบที่ 2", val: "If + Past Simple (V.2 / were), Subject + would + V.inf" }
       ],
       standards: [
-        { tag: "เกณฑ์วิ่ง 1,000 เมตร", val: "ตั้งเป้าต่ำกว่า 4:15 นาที (ชาย) / 5:15 นาที (หญิง) เพื่อเก็บคะแนนเต็ม" },
-        { tag: "วิ่ง 50 ม. และว่ายน้ำ 25 ม.", val: "วิ่ง 50 ม. ต่ำกว่า 7.2 วินาที (ชาย) / 8.5 วินาที (หญิง) และว่ายน้ำต่อเนื่องไม่แตะพื้น" },
-        { tag: "แฟ้มเอกสารสมัครสอบ", val: "บัตรประชาชน ทะเบียนบ้าน วุฒิการศึกษา ใบรับรองแพทย์ และตรวจสอบประวัติอาชญากรรม" }
+        { tag: "ทดสอบพลศึกษา 8 สถานี", val: "วิ่ง 1,000 ม., ดึงข้อ, ลุกนั่ง, ดันพื้น, ว่ายน้ำ 50 ม., วิ่งเก็บของ, นั่งงอตัว และยืนกระโดดไกล" },
+        { tag: "เกณฑ์ว่ายน้ำ 50 เมตร", val: "ว่ายน้ำ 50 ม. ต่อเนื่อง ทำเวลาต่ำกว่า 45 วินาทีเพื่อเก็บคะแนนระดับสูง" },
+        { tag: "เอกสารและตรวจร่างกายรอบ 2", val: "บัตรประชาชน ปพ.1 ใบรับรองแพทย์/ตรวจสายตา และหลักฐานการสมัครสอบนายร้อยตำรวจ" }
       ]
     }
   },

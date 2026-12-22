@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS mock_tests (
   pdf_url TEXT NOT NULL,
   pages INTEGER DEFAULT 0,
   size_kb INTEGER DEFAULT 0,
+  answer_key TEXT NOT NULL DEFAULT '',
+  question_count INTEGER NOT NULL DEFAULT 0,
   uploaded_by INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE SET NULL

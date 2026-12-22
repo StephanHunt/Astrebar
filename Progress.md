@@ -1,6 +1,6 @@
 # Progress.md — Astrebar Website Development Status
 
-> **Last Updated:** 2026-11-28  
+> **Last Updated:** 2026-12-22  
 > **Runtime:** `node server.js` → `http://localhost:3000` (MySQL optional; currently running cleanly with local JSON fallback + live Discord Gateway auto-role listener)  
 > **Project Guide:** See `agents.md` for architecture, theme tokens, design conventions, and rules.
 
@@ -95,5 +95,13 @@ The **Astrebar** web platform is **functional end-to-end** across all core pages
 - [x] **PDF Storage Connected via GitHub Releases (`StephanHunt/Astrebar` `v1.0`, 75 PDFs):**
   - Configured `GITHUB_PDF_BASE_URL` = `https://github.com/StephanHunt/Astrebar/releases/download/v1.0` in `astrebar-web/cloudflare.config.ts` and redeployed.
   - Verified live `206 Partial Content` Range streaming, `Content-Type: application/pdf`, `Content-Disposition: inline`, and `%PDF-` header on `police-exam-01.pdf`, `navy-cadet-51.pdf` (38 MB), `navy-cadet-52.pdf` (36.7 MB), and `crma-cadet-62.pdf` (35.6 MB).
+- [x] **Removed All Police NCO References & Upgraded to Armed Forces Prep Cadet Focus (2026-12-22):**
+  - Removed all 44 `police-exam-*` NCO mock tests and NCO-only subjects (`General Ability`, `Law & Police Act`, `English`, `Thai & IT`) from D1 migration (`0003_remove_nco_and_add_answer_key.sql`), `0002_seed_mock_tests.sql`, `mock_tests_data.json`, and `database.sql` — leaving the **31 Cadet exam papers** (16 CRMA, 8 Naval, 7 Air Force).
+  - Converted the `police` branch across badges, Resource Hub, Fitness Calculator, and About to **Armed Forces Prep — Police Branch / Royal Police Cadet Academy (เตรียมทหาร เหล่าตำรวจ / นรต.)**.
+  - Replaced Practice Lesson 2 with **Physics & Mechanics Fundamentals / บทที่ 2: ฟิสิกส์และกลศาสตร์พื้นฐาน** (10 bilingual questions) and cleaned wording across Lessons 1 & 3.
+- [x] **Admin Answer Key & Auto-Graded Answer Sheet PDF (2026-12-22):**
+  - Added `answer_key` and `question_count` columns to `mock_tests` (`0001_init.sql`, `0003_remove_nco_and_add_answer_key.sql`) and admin-only `PUT /api/mock-tests/answer-key` endpoint in `astrebar-web/src/lib/api-app.ts` (`Cache-Control: no-cache` on `GET /api/mock-tests`).
+  - Added Admin Answer Key modal in `MockTestCatalogIsland.tsx` supporting both interactive clickable bubbles (`A–D` / `ก–ง`) and bulk text paste (`ABCD...`, `กขคง...`, `1234...`, `1.A 2.ข`).
+  - Updated `exportAnswerSheet` in `astrebar-web/src/lib/answer-sheet.ts` to auto-grade answers when a key exists (Green = correct, Red = wrong, Green outline ring = correct answer hint, Score header auto-filled, and legend summary bar), plus on-screen **Check Answers / ตรวจคำตอบ** grading in Exam Mode.
 - [ ] **Optional Production Secrets:** Upload production secrets (`DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_OTP_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_AUTO_ROLE_ID`, `RESEND_API_KEY`) + add `https://astrebar.febre.workers.dev/` to Discord OAuth2 Redirect URIs if Discord login / Email OTP is needed on prod.
 - [ ] **Remove Unused Local Folders (Optional):** Clean up `Example pdf/` or duplicate Thai-named PDFs in `pdfs/` only if explicitly requested by the user.

@@ -36,14 +36,10 @@ function scoreHigherIsBetter(val: number, fullVal: number, minVal: number): numb
 
 export default function ResourceHubIsland() {
 	const [lang, setLang] = useState<Lang>('en');
-	const [branch, setBranch] = useState<ServiceBranch>('police');
+	const [branch, setBranch] = useState<ServiceBranch>('army');
 	const [progress, setProgress] = useState<StudyProgressState>(() => getStudyProgress());
-	const [gender, setGender] = useState<'male' | 'female'>('male');
 
 	const [run1000, setRun1000] = useState('');
-	const [sprint50, setSprint50] = useState('');
-	const [broadJump, setBroadJump] = useState('');
-	const [swimPass, setSwimPass] = useState<'pass' | 'fail'>('pass');
 	const [pullups, setPullups] = useState('');
 	const [situps, setSitups] = useState('');
 	const [pushups, setPushups] = useState('');
@@ -104,32 +100,19 @@ export default function ResourceHubIsland() {
 
 	const fitnessResult = useMemo(() => {
 		const rows: Array<{ label: string; score: number }> = [];
-		if (branch === 'police') {
-			const isFemale = gender === 'female';
-			const sRun = scoreLowerIsBetter(parseFloat(run1000), isFemale ? 315 : 255, isFemale ? 420 : 345);
-			const sSprint = scoreLowerIsBetter(parseFloat(sprint50), isFemale ? 8.5 : 7.2, isFemale ? 11.5 : 9.8);
-			const sJump = scoreHigherIsBetter(parseFloat(broadJump), isFemale ? 185 : 230, isFemale ? 120 : 155);
-			if (sRun !== null) rows.push({ label: t('fit.run1000', undefined, lang), score: sRun });
-			if (sSprint !== null) rows.push({ label: t('fit.sprint50', undefined, lang), score: sSprint });
-			if (sJump !== null) rows.push({ label: t('fit.broadJump', undefined, lang), score: sJump });
-			const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.score, 0) / rows.length) : null;
-			const swimFailed = swimPass === 'fail';
-			return { rows, score: avg === null ? null : swimFailed ? 0 : avg, swimFailed };
-		} else {
-			const sRun = scoreLowerIsBetter(parseFloat(run1000), 215, 315);
-			const sPull = scoreHigherIsBetter(parseFloat(pullups), 16, 2);
-			const sSit = scoreHigherIsBetter(parseFloat(situps), 65, 25);
-			const sPush = scoreHigherIsBetter(parseFloat(pushups), 60, 20);
-			const sSwim = scoreLowerIsBetter(parseFloat(swim50), 42, 95);
-			if (sRun !== null) rows.push({ label: t('fit.run1000', undefined, lang), score: sRun });
-			if (sPull !== null) rows.push({ label: t('fit.pullups', undefined, lang), score: sPull });
-			if (sSit !== null) rows.push({ label: t('fit.situps', undefined, lang), score: sSit });
-			if (sPush !== null) rows.push({ label: t('fit.pushups', undefined, lang), score: sPush });
-			if (sSwim !== null) rows.push({ label: t('fit.swim50', undefined, lang), score: sSwim });
-			const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.score, 0) / rows.length) : null;
-			return { rows, score: avg, swimFailed: false };
-		}
-	}, [branch, gender, run1000, sprint50, broadJump, swimPass, pullups, situps, pushups, swim50, lang]);
+		const sRun = scoreLowerIsBetter(parseFloat(run1000), 215, 315);
+		const sPull = scoreHigherIsBetter(parseFloat(pullups), 16, 2);
+		const sSit = scoreHigherIsBetter(parseFloat(situps), 65, 25);
+		const sPush = scoreHigherIsBetter(parseFloat(pushups), 60, 20);
+		const sSwim = scoreLowerIsBetter(parseFloat(swim50), 42, 95);
+		if (sRun !== null) rows.push({ label: t('fit.run1000', undefined, lang), score: sRun });
+		if (sPull !== null) rows.push({ label: t('fit.pullups', undefined, lang), score: sPull });
+		if (sSit !== null) rows.push({ label: t('fit.situps', undefined, lang), score: sSit });
+		if (sPush !== null) rows.push({ label: t('fit.pushups', undefined, lang), score: sPush });
+		if (sSwim !== null) rows.push({ label: t('fit.swim50', undefined, lang), score: sSwim });
+		const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.score, 0) / rows.length) : null;
+		return { rows, score: avg, swimFailed: false };
+	}, [run1000, pullups, situps, pushups, swim50, lang]);
 
 	return (
 		<MotionProvider>
@@ -249,67 +232,34 @@ export default function ResourceHubIsland() {
 									{loc.fitnessHint}
 								</p>
 							</div>
-							<div className={`fitness-gender-toggle ${branch !== 'police' ? 'btn-slot-hidden' : ''}`}>
-								<button type="button" className={`pill ${gender === 'male' ? 'active' : ''}`} onClick={() => setGender('male')}>
-									{t('resource.male', undefined, lang)}
-								</button>
-								<button type="button" className={`pill ${gender === 'female' ? 'active' : ''}`} onClick={() => setGender('female')}>
-									{t('resource.female', undefined, lang)}
-								</button>
-							</div>
 						</div>
 
 						<div className="fitness-inputs-grid">
 							<div className="fitness-field">
 								<label>{t('fit.run1000', undefined, lang)}</label>
-								<input type="number" value={run1000} onChange={(e) => setRun1000(e.target.value)} placeholder={branch === 'police' ? '255' : '225'} />
+								<input type="number" value={run1000} onChange={(e) => setRun1000(e.target.value)} placeholder="225" />
 								<span className="fitness-unit">{t('fit.unitSec', undefined, lang)}</span>
 							</div>
-
-							{branch === 'police' ? (
-								<>
-									<div className="fitness-field">
-										<label>{t('fit.sprint50', undefined, lang)}</label>
-										<input type="number" step="0.1" value={sprint50} onChange={(e) => setSprint50(e.target.value)} placeholder="7.2" />
-										<span className="fitness-unit">{t('fit.unitSec', undefined, lang)}</span>
-									</div>
-									<div className="fitness-field">
-										<label>{t('fit.broadJump', undefined, lang)}</label>
-										<input type="number" value={broadJump} onChange={(e) => setBroadJump(e.target.value)} placeholder="220" />
-										<span className="fitness-unit">{t('fit.unitCm', undefined, lang)}</span>
-									</div>
-									<div className="fitness-field">
-										<label>{t('fit.swim25', undefined, lang)}</label>
-										<select value={swimPass} onChange={(e) => setSwimPass(e.target.value as 'pass' | 'fail')}>
-											<option value="pass">{t('fit.pass', undefined, lang)}</option>
-											<option value="fail">{t('fit.fail', undefined, lang)}</option>
-										</select>
-									</div>
-								</>
-							) : (
-								<>
-									<div className="fitness-field">
-										<label>{t('fit.pullups', undefined, lang)}</label>
-										<input type="number" value={pullups} onChange={(e) => setPullups(e.target.value)} placeholder="12" />
-										<span className="fitness-unit">{t('fit.unitReps', undefined, lang)}</span>
-									</div>
-									<div className="fitness-field">
-										<label>{t('fit.situps', undefined, lang)}</label>
-										<input type="number" value={situps} onChange={(e) => setSitups(e.target.value)} placeholder="55" />
-										<span className="fitness-unit">{t('fit.unitReps', undefined, lang)}</span>
-									</div>
-									<div className="fitness-field">
-										<label>{t('fit.pushups', undefined, lang)}</label>
-										<input type="number" value={pushups} onChange={(e) => setPushups(e.target.value)} placeholder="50" />
-										<span className="fitness-unit">{t('fit.unitReps', undefined, lang)}</span>
-									</div>
-									<div className="fitness-field">
-										<label>{t('fit.swim50', undefined, lang)}</label>
-										<input type="number" value={swim50} onChange={(e) => setSwim50(e.target.value)} placeholder="45" />
-										<span className="fitness-unit">{t('fit.unitSec', undefined, lang)}</span>
-									</div>
-								</>
-							)}
+							<div className="fitness-field">
+								<label>{t('fit.pullups', undefined, lang)}</label>
+								<input type="number" value={pullups} onChange={(e) => setPullups(e.target.value)} placeholder="12" />
+								<span className="fitness-unit">{t('fit.unitReps', undefined, lang)}</span>
+							</div>
+							<div className="fitness-field">
+								<label>{t('fit.situps', undefined, lang)}</label>
+								<input type="number" value={situps} onChange={(e) => setSitups(e.target.value)} placeholder="55" />
+								<span className="fitness-unit">{t('fit.unitReps', undefined, lang)}</span>
+							</div>
+							<div className="fitness-field">
+								<label>{t('fit.pushups', undefined, lang)}</label>
+								<input type="number" value={pushups} onChange={(e) => setPushups(e.target.value)} placeholder="50" />
+								<span className="fitness-unit">{t('fit.unitReps', undefined, lang)}</span>
+							</div>
+							<div className="fitness-field">
+								<label>{t('fit.swim50', undefined, lang)}</label>
+								<input type="number" value={swim50} onChange={(e) => setSwim50(e.target.value)} placeholder="45" />
+								<span className="fitness-unit">{t('fit.unitSec', undefined, lang)}</span>
+							</div>
 						</div>
 
 						<div className="fitness-result-bar">

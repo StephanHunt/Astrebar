@@ -6,7 +6,7 @@
 
 ## 1. Project Concept & Identity
 
-**Astrebar** is a focused, distraction-free web platform for Thai uniformed-service exam preparation — specifically **Royal Thai Police NCO (นายสิบตำรวจ)** and **Armed Forces Academies Preparatory School (เตรียมทหาร: จปร. / นายเรือ / นายเรืออากาศ)**.
+**Astrebar** is a focused, distraction-free web platform for Thai uniformed-service exam preparation — specifically **Armed Forces Academies Preparatory School (เตรียมทหาร: จปร. / นายเรือ / นายเรืออากาศ / นายร้อยตำรวจ นรต.)**.
 
 - **Primary audience:** Thai & English-speaking exam candidates preparing for timed written exams.
 - **Core features:**
@@ -100,7 +100,7 @@ Astrebar is intentionally a **zero-build, zero-framework vanilla web application
 | `sw.js` | Service Worker for offline / server-down fallback shell |
 | `mock_tests_data.json` | JSON catalog for all 75 mock test PDFs |
 | `badges/` | Official uniformed-service emblem WebP icons (`army.webp`, `navy.webp`, `airforce.webp`, `police.webp`) |
-| `pdfs/` | Original Police NCO & Military Cadet exam PDFs |
+| `pdfs/` | Original Armed Forces Prep Cadet exam PDFs (31 papers via GitHub Releases) |
 
 ### Backend API Endpoints (`server.js`)
 - **Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/2fa/verify-login`, `POST /api/auth/discord`, `POST /api/auth/discord/token`

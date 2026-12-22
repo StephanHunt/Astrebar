@@ -3,7 +3,14 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'motion/react';
 import { MotionProvider } from './MotionPrimitives';
 import { t, type Lang } from '../../lib/i18n';
-import { exportAnswerSheet } from '../../lib/answer-sheet';
+import {
+	CANONICAL_CHOICES,
+	exportAnswerSheet,
+	gradeAnswerSheet,
+	normalizeChoice,
+	parseBulkAnswerKey,
+	type CanonicalChoice,
+} from '../../lib/answer-sheet';
 import {
 	emitToast,
 	getActiveLang,
@@ -24,18 +31,11 @@ interface MockTestItem {
 	pdfUrl: string;
 	pages?: number;
 	size_kb?: number;
+	answerKey?: Record<string, string>;
+	questionCount?: number;
 }
 
-const SUBJECTS = [
-	'All',
-	'CRMA Cadet',
-	'Naval Cadet',
-	'Air Force Cadet',
-	'General Ability',
-	'Law & Police Act',
-	'English',
-	'Thai & IT',
-];
+const SUBJECTS = ['All', 'CRMA Cadet', 'Naval Cadet', 'Air Force Cadet', 'Police Cadet'];
 
 function LockSvg() {
 	return (
@@ -48,11 +48,42 @@ function LockSvg() {
 
 function CloseSvg() {
 	return (
-		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+		<svg
+			width="16"
+			height="16"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			aria-hidden="true"
+		>
 			<line x1="18" y1="6" x2="6" y2="18" />
 			<line x1="6" y1="6" x2="18" y2="18" />
 		</svg>
 	);
+}
+
+function KeySvg() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<circle cx="7.5" cy="15.5" r="5.5" />
+			<path d="m21 2-9.6 9.6" />
+			<path d="m15.5 7.5 3 3L22 7l-3-3" />
+		</svg>
+	);
+}
+
+function toNumericKeyMap(raw?: Record<string, string>): Record<number, string> {
+	const out: Record<number, string> = {};
+	if (!raw) return out;
+	for (const [k, v] of Object.entries(raw)) {
+		const n = Number(k);
+		const norm = normalizeChoice(v);
+		if (Number.isInteger(n) && n >= 1 && n <= 200 && norm) out[n] = norm;
+	}
+	return out;
 }
 
 export default function MockTestCatalogIsland() {
@@ -74,7 +105,9 @@ export default function MockTestCatalogIsland() {
 	const [examSecLeft, setExamSecLeft] = useState(180 * 60);
 	const [examRunning, setExamRunning] = useState(false);
 	const [examQCount, setExamQCount] = useState(50);
-	const [examAnswers, setExamAnswers] = useState<Record<number, string>>({});
+	// Internally stored canonically as 'A'|'B'|'C'|'D' so EN/TH switches preserve answers & grading
+	const [examAnswers, setExamAnswers] = useState<Record<number, CanonicalChoice>>({});
+	const [showGrading, setShowGrading] = useState(false);
 	const [sheetName, setSheetName] = useState('');
 	const [scoreVal, setScoreVal] = useState('');
 	const [totalVal, setTotalVal] = useState('50');
@@ -86,6 +119,13 @@ export default function MockTestCatalogIsland() {
 	const [formSubject, setFormSubject] = useState('CRMA Cadet');
 	const [formMeta, setFormMeta] = useState('150 Questions • 180 Mins');
 	const [formPdfUrl, setFormPdfUrl] = useState('');
+
+	// Admin Answer Key Modal
+	const [keyModalTest, setKeyModalTest] = useState<MockTestItem | null>(null);
+	const [keyCount, setKeyCount] = useState(50);
+	const [keyDraft, setKeyDraft] = useState<Record<number, CanonicalChoice>>({});
+	const [keyBulkText, setKeyBulkText] = useState('');
+	const [keySaving, setKeySaving] = useState(false);
 
 	const examTimerRef = useRef<number | null>(null);
 
@@ -101,7 +141,7 @@ export default function MockTestCatalogIsland() {
 		window.addEventListener('astrebar:user', onUser);
 		window.addEventListener('astrebar:progress', onProgress);
 
-		fetch('/api/mock-tests')
+		fetch('/api/mock-tests', { cache: 'no-cache' })
 			.then((r) => {
 				if (!r.ok) throw new Error('Failed to load');
 				return r.json();
@@ -131,7 +171,7 @@ export default function MockTestCatalogIsland() {
 			setExamSecLeft((prev) => {
 				if (prev <= 1) {
 					setExamRunning(false);
-					emitToast('Exam time is up.', 'info');
+					emitToast(t('exam.timeUpToast', undefined, lang) || 'Exam time is up.', 'info');
 					return 0;
 				}
 				return prev - 1;
@@ -140,10 +180,10 @@ export default function MockTestCatalogIsland() {
 		return () => {
 			if (examTimerRef.current) window.clearInterval(examTimerRef.current);
 		};
-	}, [examRunning]);
+	}, [examRunning, lang]);
 
 	useEffect(() => {
-		const anyOpen = Boolean(viewerTest) || adminModalOpen;
+		const anyOpen = Boolean(viewerTest) || adminModalOpen || Boolean(keyModalTest);
 		if (anyOpen) {
 			const sw = window.innerWidth - document.documentElement.clientWidth;
 			document.body.style.paddingRight = sw > 0 ? `${sw}px` : '';
@@ -156,7 +196,7 @@ export default function MockTestCatalogIsland() {
 			document.body.classList.remove('modal-open');
 			document.body.style.paddingRight = '';
 		};
-	}, [viewerTest, adminModalOpen]);
+	}, [viewerTest, adminModalOpen, keyModalTest]);
 
 	const getMockKey = (item: MockTestItem) => String(item.id || item.title);
 
@@ -182,6 +222,19 @@ export default function MockTestCatalogIsland() {
 	const completedCount = Object.keys(progress.completedMocks || {}).length;
 	const bookmarkCount = (progress.bookmarkedMocks || []).length;
 	const pct = tests.length ? Math.min(100, Math.round((completedCount / tests.length) * 100)) : 0;
+
+	const viewerKeyMap = useMemo(() => toNumericKeyMap(viewerTest?.answerKey), [viewerTest]);
+	const viewerHasKey = Object.keys(viewerKeyMap).length > 0;
+	const viewerGrading = useMemo(
+		() => gradeAnswerSheet(examAnswers, viewerHasKey ? viewerKeyMap : undefined, examQCount),
+		[examAnswers, viewerHasKey, viewerKeyMap, examQCount],
+	);
+
+	const qCountOptions = useMemo(() => {
+		const base = [20, 50, 100, 150];
+		if (!base.includes(examQCount)) base.push(examQCount);
+		return base.sort((a, b) => a - b);
+	}, [examQCount]);
 
 	const toggleBookmark = (item: MockTestItem) => {
 		const key = getMockKey(item);
@@ -212,11 +265,19 @@ export default function MockTestCatalogIsland() {
 			emitToast(t('auth.loginRequiredPdf', undefined, lang), 'info');
 			return;
 		}
+		const keyEntries = toNumericKeyMap(item.answerKey);
+		const maxKeyQ = Object.keys(keyEntries).reduce((mVal, k) => Math.max(mVal, Number(k) || 0), 0);
+		const initialCount = item.questionCount && item.questionCount > 0 ? item.questionCount : maxKeyQ > 0 ? maxKeyQ : 50;
+
 		setViewerTest(item);
 		setExamMode(false);
 		setExamRunning(false);
 		setExamSecLeft(examMins * 60);
+		setExamQCount(initialCount);
+		setTotalVal(String(initialCount));
+		setScoreVal('');
 		setExamAnswers({});
+		setShowGrading(false);
 		setSheetName(user.full_name || '');
 	};
 
@@ -234,23 +295,39 @@ export default function MockTestCatalogIsland() {
 		a.remove();
 	};
 
+	const handleToggleCheckAnswers = () => {
+		if (!viewerHasKey) return;
+		const nextShow = !showGrading;
+		setShowGrading(nextShow);
+		if (nextShow && viewerGrading.hasKey) {
+			setScoreVal(String(viewerGrading.correct));
+			setTotalVal(String(viewerGrading.gradedTotal));
+		}
+	};
+
 	const saveExamAttempt = () => {
 		if (!viewerTest) return;
 		const key = getMockKey(viewerTest);
-		const scoreNum = Number(scoreVal);
-		const totalNum = Number(totalVal);
+		let scoreNum = scoreVal !== '' ? Number(scoreVal) : NaN;
+		let totalNum = totalVal !== '' ? Number(totalVal) : NaN;
+		if (viewerGrading.hasKey && scoreVal === '') {
+			scoreNum = viewerGrading.correct;
+			totalNum = viewerGrading.gradedTotal;
+			setScoreVal(String(scoreNum));
+			setTotalVal(String(totalNum));
+		}
 		const nextCompleted = {
 			...progress.completedMocks,
 			[key]: {
 				completedAt: new Date().toISOString(),
-				...(Number.isFinite(scoreNum) && scoreVal !== '' ? { score: scoreNum } : {}),
+				...(Number.isFinite(scoreNum) ? { score: scoreNum } : {}),
 				...(Number.isFinite(totalNum) && totalNum > 0 ? { total: totalNum } : {}),
 			},
 		};
 		const next = recordTodayDate({ ...progress, completedMocks: nextCompleted });
 		setProgress(next);
 		saveStudyProgress(next);
-		emitToast(t('exam.savedToast', undefined, lang) || 'Exam attempt saved', 'success');
+		emitToast(t('exam.savedToast', { title: viewerTest.title }, lang) || 'Exam attempt saved', 'success');
 	};
 
 	const formatClock = (sec: number) =>
@@ -294,10 +371,14 @@ export default function MockTestCatalogIsland() {
 			emitToast(data.message || 'Failed to save mock test', 'error');
 			return;
 		}
-		const list = (await fetch('/api/mock-tests').then((r) => r.json())) as MockTestItem[];
+		const list = (await fetch('/api/mock-tests', { cache: 'no-cache' }).then((r) => r.json())) as MockTestItem[];
 		setTests(list);
 		setAdminModalOpen(false);
-		emitToast(editTestId ? 'Mock test updated' : 'Mock test added', 'success');
+		emitToast(
+			t(editTestId ? 'mock.updatedToast' : 'mock.saved', { title: formTitle }, lang) ||
+				(editTestId ? 'Mock test updated' : 'Mock test added'),
+			'success',
+		);
 	};
 
 	const deleteAdminTest = async (item: MockTestItem) => {
@@ -309,12 +390,84 @@ export default function MockTestCatalogIsland() {
 		});
 		if (res.ok) {
 			setTests((prev) => prev.filter((x) => x.id !== item.id));
-			emitToast('Mock test deleted', 'success');
+			emitToast(t('mock.deletedToast', { title: item.title }, lang) || 'Mock test deleted', 'success');
+		}
+	};
+
+	const openKeyModal = (item: MockTestItem) => {
+		const existing = toNumericKeyMap(item.answerKey) as Record<number, CanonicalChoice>;
+		const maxQ = Object.keys(existing).reduce((mVal, k) => Math.max(mVal, Number(k) || 0), 0);
+		const cnt = item.questionCount && item.questionCount > 0 ? item.questionCount : maxQ > 0 ? maxQ : 50;
+		setKeyModalTest(item);
+		setKeyDraft({ ...existing });
+		setKeyCount(Math.max(1, Math.min(200, cnt)));
+		setKeyBulkText('');
+	};
+
+	const applyBulkKey = () => {
+		const parsed = parseBulkAnswerKey(keyBulkText);
+		const keys = Object.keys(parsed).map(Number);
+		if (keys.length === 0) {
+			emitToast(t('key.bulkInvalid', undefined, lang), 'error');
+			return;
+		}
+		const maxParsed = Math.max(...keys);
+		if (maxParsed > keyCount) {
+			setKeyCount(Math.min(200, maxParsed));
+		}
+		setKeyDraft((prev) => ({ ...prev, ...parsed }));
+		emitToast(t('key.bulkApplied', { count: keys.length }, lang), 'success');
+	};
+
+	const saveKeyModal = async () => {
+		if (!user || !keyModalTest) return;
+		setKeySaving(true);
+		try {
+			const cleanKey: Record<string, CanonicalChoice> = {};
+			for (const [k, v] of Object.entries(keyDraft)) {
+				const qNum = Number(k);
+				if (qNum >= 1 && qNum <= keyCount && CANONICAL_CHOICES.includes(v)) {
+					cleanKey[String(qNum)] = v;
+				}
+			}
+			const res = await fetch('/api/mock-tests/answer-key', {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					id: keyModalTest.id,
+					answerKey: cleanKey,
+					questionCount: keyCount,
+					email: user.email,
+					discord_id: user.discord_id,
+				}),
+			});
+			const data = (await res.json()) as any;
+			if (!res.ok || !data.success) {
+				emitToast(data.message || 'Failed to save answer key', 'error');
+				return;
+			}
+			const nextKey = data.answerKey || cleanKey;
+			const nextCount = data.questionCount || keyCount;
+			setTests((prev) =>
+				prev.map((item) =>
+					item.id === keyModalTest.id ? { ...item, answerKey: nextKey, questionCount: nextCount } : item,
+				),
+			);
+			if (viewerTest && viewerTest.id === keyModalTest.id) {
+				setViewerTest({ ...viewerTest, answerKey: nextKey, questionCount: nextCount });
+			}
+			emitToast(t('key.savedToast', { title: keyModalTest.title }, lang), 'success');
+			setKeyModalTest(null);
+		} catch {
+			emitToast('Failed to save answer key', 'error');
+		} finally {
+			setKeySaving(false);
 		}
 	};
 
 	const choiceLetters = lang === 'th' ? ['ก', 'ข', 'ค', 'ง'] : ['A', 'B', 'C', 'D'];
 	const isAdmin = user?.role === 'admin';
+	const keyedDraftCount = Object.keys(keyDraft).filter((k) => Number(k) >= 1 && Number(k) <= keyCount).length;
 
 	return (
 		<MotionProvider>
@@ -341,9 +494,7 @@ export default function MockTestCatalogIsland() {
 			{/* Progress strip */}
 			<div className="mock-progress-strip">
 				<div className="mock-progress-meta">
-					<span>
-						{t('mock.completedStat', { done: completedCount, total: tests.length || 75, pct }, lang)}
-					</span>
+					<span>{t('mock.completedStat', { done: completedCount, total: tests.length || 31, pct }, lang)}</span>
 					<span>{t('mock.bookmarkedStat', { count: bookmarkCount }, lang)}</span>
 				</div>
 				<div className="mock-progress-track">
@@ -414,7 +565,7 @@ export default function MockTestCatalogIsland() {
 				</div>
 			</div>
 
-			{/* Grid — exact original .card / .card-completed markup */}
+			{/* Grid */}
 			{loading ? (
 				<div className="test-grid">
 					{Array.from({ length: 6 }).map((_, i) => (
@@ -452,6 +603,7 @@ export default function MockTestCatalogIsland() {
 						const isDone = Boolean(doneInfo);
 						const isBookmarked = progress.bookmarkedMocks.includes(key);
 						const hasPdf = Boolean(item.pdfUrl);
+						const keyCountForCard = Object.keys(item.answerKey || {}).length;
 						const subjectLabel = t(`subject.${item.subject}`, undefined, lang);
 						return (
 							<m.div
@@ -468,6 +620,11 @@ export default function MockTestCatalogIsland() {
 											<span className="badge badge-pdf">
 												{hasPdf ? t('mock.pdfReady', undefined, lang) : t('mock.slotReady', undefined, lang)}
 											</span>
+											{keyCountForCard > 0 && (
+												<span className="badge badge-key">
+													{t('mock.keyReady', { count: keyCountForCard }, lang)}
+												</span>
+											)}
 											{isDone && (
 												<span className="badge badge-success">
 													{doneInfo.score !== undefined && doneInfo.total
@@ -499,6 +656,14 @@ export default function MockTestCatalogIsland() {
 											</button>
 											{isAdmin && (
 												<>
+													<button
+														type="button"
+														className={`mock-icon-btn ${keyCountForCard > 0 ? 'active-key' : ''}`}
+														onClick={() => openKeyModal(item)}
+														title={t('mock.answerKeyBtn', undefined, lang)}
+													>
+														<KeySvg />
+													</button>
 													<button
 														type="button"
 														className="mock-icon-btn"
@@ -550,260 +715,472 @@ export default function MockTestCatalogIsland() {
 				</div>
 			)}
 
-			{/* PDF Viewer & Exam Mode Modal — rendered via Portal into document.body */}
+			{/* Portaled Modals */}
 			{typeof document !== 'undefined' &&
 				createPortal(
 					<MotionProvider>
+						{/* PDF Viewer & Exam Mode Modal */}
 						<AnimatePresence>
 							{viewerTest && (
-					<m.div
-						className="modal-backdrop open"
-						id="viewerModal"
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						exit={{ opacity: 0 }}
-						onClick={(e) => {
-							if (e.target === e.currentTarget) setViewerTest(null);
-						}}
-					>
-						<m.div
-							className={`modal-box wide ${examMode ? 'exam-mode' : ''}`}
-							initial={{ opacity: 0, scale: 0.98 }}
-							animate={{ opacity: 1, scale: 1 }}
-							exit={{ opacity: 0, scale: 0.98 }}
-							transition={{ duration: 0.16 }}
-						>
-							<div className="modal-header">
-								<h3>{viewerTest.title}</h3>
-								<div className="viewer-header-actions">
-									<button
-										type="button"
-										className={`btn btn-sm ${examMode ? 'btn-primary' : 'btn-outline'}`}
-										onClick={() => setExamMode((v) => !v)}
+								<m.div
+									className="modal-backdrop open"
+									id="viewerModal"
+									initial={{ opacity: 0 }}
+									animate={{ opacity: 1 }}
+									exit={{ opacity: 0 }}
+									onClick={(e) => {
+										if (e.target === e.currentTarget) setViewerTest(null);
+									}}
+								>
+									<m.div
+										className={`modal-box wide ${examMode ? 'exam-mode' : ''}`}
+										initial={{ opacity: 0, scale: 0.98 }}
+										animate={{ opacity: 1, scale: 1 }}
+										exit={{ opacity: 0, scale: 0.98 }}
+										transition={{ duration: 0.16 }}
 									>
-										{t('mock.examModeBtn', undefined, lang)}
-									</button>
-									<a href={viewerTest.pdfUrl.replace(/^\.\//, '/')} download className="btn btn-primary btn-sm">
-										{t('mock.downloadPdf', undefined, lang)}
-									</a>
-									<button type="button" className="btn btn-outline btn-sm" onClick={() => setViewerTest(null)}>
-										{t('mock.close', undefined, lang)}
-									</button>
-								</div>
-							</div>
-
-							<div className={`viewer-split-layout ${examMode ? 'exam-mode' : ''}`}>
-								<div className="pdf-viewer-stage">
-									<iframe src={viewerTest.pdfUrl.replace(/^\.\//, '/')} className="pdf-frame" title={viewerTest.title} />
-								</div>
-
-								{examMode && (
-									<aside className="exam-companion-panel">
-										<div className="exam-companion-section">
-											<div className="exam-companion-head">
-												<span className="exam-companion-label">{t('exam.timerTitle', undefined, lang)}</span>
-												<span className="exam-timer-status">{examRunning ? t('practice.timerFocusing', undefined, lang) : t('practice.timerReady', undefined, lang)}</span>
-											</div>
-											<div className="exam-timer-display">{formatClock(examSecLeft)}</div>
-											<div className="exam-timer-presets">
-												{[60, 120, 180].map((mVal) => (
-													<button
-														key={mVal}
-														type="button"
-														className={`preset-btn ${examMins === mVal ? 'active' : ''}`}
-														onClick={() => {
-															setExamMins(mVal);
-															setExamSecLeft(mVal * 60);
-															setExamRunning(false);
-														}}
-													>
-														{mVal}m
-													</button>
-												))}
-											</div>
-											<div className="exam-timer-controls">
-												<button type="button" className="btn btn-primary btn-sm" onClick={() => setExamRunning((r) => !r)}>
-													{examRunning ? t('practice.timerPause', undefined, lang) : t('exam.startTimer', undefined, lang)}
-												</button>
+										<div className="modal-header">
+											<h3>{viewerTest.title}</h3>
+											<div className="viewer-header-actions">
 												<button
 													type="button"
-													className="btn btn-outline btn-sm"
-													onClick={() => {
-														setExamRunning(false);
-														setExamSecLeft(examMins * 60);
-													}}
+													className={`btn btn-sm ${examMode ? 'btn-primary' : 'btn-outline'}`}
+													onClick={() => setExamMode((v) => !v)}
 												>
-													{t('practice.timerReset', undefined, lang)}
+													{t('mock.examModeBtn', undefined, lang)}
+												</button>
+												<a href={viewerTest.pdfUrl.replace(/^\.\//, '/')} download className="btn btn-primary btn-sm">
+													{t('mock.downloadPdf', undefined, lang)}
+												</a>
+												<button type="button" className="btn btn-outline btn-sm" onClick={() => setViewerTest(null)}>
+													{t('mock.close', undefined, lang)}
 												</button>
 											</div>
 										</div>
 
-										<div className="exam-companion-section exam-sheet-section">
-											<div className="exam-companion-head">
-												<span className="exam-companion-label">{t('exam.sheetTitle', undefined, lang)}</span>
-												<span className="badge">
-													{Object.keys(examAnswers).length} / {examQCount}
-												</span>
+										<div className={`viewer-split-layout ${examMode ? 'exam-mode' : ''}`}>
+											<div className="pdf-viewer-stage">
+												<iframe src={viewerTest.pdfUrl.replace(/^\.\//, '/')} className="pdf-frame" title={viewerTest.title} />
 											</div>
-											<div className="exam-sheet-toolbar">
-												<select
-													className="exam-count-select"
-													value={examQCount}
-													onChange={(e) => {
-														const cnt = Number(e.target.value);
-														setExamQCount(cnt);
-														setTotalVal(String(cnt));
-													}}
-												>
-													{[20, 50, 100, 150].map((c) => (
-														<option key={c} value={c}>
-															{c} Qs
-														</option>
-													))}
-												</select>
-												<div style={{ display: 'flex', gap: 6 }}>
-													<button
-														type="button"
-														className="btn btn-outline btn-sm"
-														onClick={() =>
-															exportAnswerSheet({
-																title: viewerTest.title,
-																count: examQCount,
-																letters: choiceLetters,
-																answers: examAnswers,
-																lang,
-																studentName: sheetName,
-																labels: {
-																	name: t('exam.sheetName', undefined, lang),
-																	date: t('exam.sheetDate', undefined, lang),
-																	score: t('exam.sheetScore', undefined, lang),
-																},
-															})
-														}
-													>
-														{t('exam.exportSheet', undefined, lang)}
-													</button>
-													<button type="button" className="btn btn-ghost btn-sm" onClick={() => setExamAnswers({})}>
-														{t('exam.clearSheet', undefined, lang)}
-													</button>
-												</div>
-											</div>
-											<input
-												type="text"
-												className="exam-name-input"
-												value={sheetName}
-												onChange={(e) => setSheetName(e.target.value)}
-												placeholder={t('exam.sheetNamePh', undefined, lang)}
-											/>
-											<div className="exam-answer-grid">
-												{Array.from({ length: examQCount }, (_, idx) => idx + 1).map((qNum) => (
-													<div key={qNum} className="exam-answer-row">
-														<span className="exam-q-num">{qNum}.</span>
-														<div className="exam-bubbles">
-															{choiceLetters.map((letter) => (
+
+											{examMode && (
+												<aside className="exam-companion-panel">
+													<div className="exam-companion-section">
+														<div className="exam-companion-head">
+															<span className="exam-companion-label">{t('exam.timerTitle', undefined, lang)}</span>
+															<span className="exam-timer-status">
+																{examRunning ? t('practice.timerFocusing', undefined, lang) : t('practice.timerReady', undefined, lang)}
+															</span>
+														</div>
+														<div className="exam-timer-display">{formatClock(examSecLeft)}</div>
+														<div className="exam-timer-presets">
+															{[60, 120, 180].map((mVal) => (
 																<button
-																	key={letter}
+																	key={mVal}
 																	type="button"
-																	className={`exam-bubble ${examAnswers[qNum] === letter ? 'selected' : ''}`}
-																	onClick={() => setExamAnswers((prev) => ({ ...prev, [qNum]: letter }))}
+																	className={`preset-btn ${examMins === mVal ? 'active' : ''}`}
+																	onClick={() => {
+																		setExamMins(mVal);
+																		setExamSecLeft(mVal * 60);
+																		setExamRunning(false);
+																	}}
 																>
-																	{letter}
+																	{mVal}m
 																</button>
 															))}
 														</div>
+														<div className="exam-timer-controls">
+															<button type="button" className="btn btn-primary btn-sm" onClick={() => setExamRunning((r) => !r)}>
+																{examRunning ? t('practice.timerPause', undefined, lang) : t('exam.startTimer', undefined, lang)}
+															</button>
+															<button
+																type="button"
+																className="btn btn-outline btn-sm"
+																onClick={() => {
+																	setExamRunning(false);
+																	setExamSecLeft(examMins * 60);
+																}}
+															>
+																{t('practice.timerReset', undefined, lang)}
+															</button>
+														</div>
 													</div>
-												))}
-											</div>
-										</div>
 
-										<div className="exam-companion-section exam-log-section">
-											<div className="exam-companion-head">
-												<span className="exam-companion-label">{t('exam.logScoreTitle', undefined, lang)}</span>
+													<div className="exam-companion-section exam-sheet-section">
+														<div className="exam-companion-head">
+															<span className="exam-companion-label">{t('exam.sheetTitle', undefined, lang)}</span>
+															<span className="badge">
+																{Object.keys(examAnswers).length} / {examQCount}
+															</span>
+														</div>
+														<div className="exam-sheet-toolbar">
+															<select
+																className="exam-count-select"
+																value={examQCount}
+																onChange={(e) => {
+																	const cnt = Number(e.target.value);
+																	setExamQCount(cnt);
+																	setTotalVal(String(cnt));
+																}}
+															>
+																{qCountOptions.map((c) => (
+																	<option key={c} value={c}>
+																		{c} Qs
+																	</option>
+																))}
+															</select>
+															<div style={{ display: 'flex', gap: 6 }}>
+																<button
+																	type="button"
+																	className="btn btn-outline btn-sm"
+																	onClick={() =>
+																		exportAnswerSheet({
+																			title: viewerTest.title,
+																			count: examQCount,
+																			letters: choiceLetters,
+																			answers: examAnswers,
+																			answerKey: viewerHasKey ? viewerKeyMap : undefined,
+																			lang,
+																			studentName: sheetName,
+																			labels: {
+																				name: t('exam.sheetName', undefined, lang),
+																				date: t('exam.sheetDate', undefined, lang),
+																				score: t('exam.sheetScore', undefined, lang),
+																			},
+																			legendLabels: {
+																				correct: t('exam.legendCorrect', undefined, lang),
+																				wrong: t('exam.legendWrong', undefined, lang),
+																				key: t('exam.legendKey', undefined, lang),
+																				unanswered: t('exam.legendBlank', undefined, lang),
+																			},
+																		})
+																	}
+																>
+																	{t('exam.exportSheet', undefined, lang)}
+																</button>
+																<button
+																	type="button"
+																	className="btn btn-ghost btn-sm"
+																	onClick={() => {
+																		setExamAnswers({});
+																		setShowGrading(false);
+																		setScoreVal('');
+																	}}
+																>
+																	{t('exam.clearSheet', undefined, lang)}
+																</button>
+															</div>
+														</div>
+
+														{viewerHasKey && (
+															<div className="exam-grade-actions">
+																<button
+																	type="button"
+																	className={`btn btn-sm ${showGrading ? 'btn-outline' : 'btn-primary'}`}
+																	style={{ width: '100%' }}
+																	onClick={handleToggleCheckAnswers}
+																>
+																	{t(showGrading ? 'exam.hideGrading' : 'exam.checkAnswers', undefined, lang)}
+																</button>
+																{showGrading && viewerGrading.hasKey && (
+																	<div className="exam-grade-summary">
+																		<span className="exam-grade-score">
+																			{viewerGrading.correct} / {viewerGrading.gradedTotal} (
+																			{Math.round((viewerGrading.correct / viewerGrading.gradedTotal) * 100)}%)
+																		</span>
+																		<div className="exam-grade-chips">
+																			<span className="exam-grade-chip correct">
+																				{t('exam.legendCorrect', undefined, lang)}: {viewerGrading.correct}
+																			</span>
+																			<span className="exam-grade-chip wrong">
+																				{t('exam.legendWrong', undefined, lang)}: {viewerGrading.wrong}
+																			</span>
+																			<span className="exam-grade-chip blank">
+																				{t('exam.legendBlank', undefined, lang)}: {viewerGrading.unanswered}
+																			</span>
+																		</div>
+																	</div>
+																)}
+															</div>
+														)}
+
+														<input
+															type="text"
+															className="exam-name-input"
+															value={sheetName}
+															onChange={(e) => setSheetName(e.target.value)}
+															placeholder={t('exam.sheetNamePh', undefined, lang)}
+														/>
+														<div className="exam-answer-grid">
+															{Array.from({ length: examQCount }, (_, idx) => idx + 1).map((qNum) => {
+																const qGrade = showGrading && viewerHasKey ? viewerGrading.perQuestion[qNum] : null;
+																const selected = examAnswers[qNum];
+																return (
+																	<div
+																		key={qNum}
+																		className={`exam-answer-row ${
+																			qGrade?.status === 'correct'
+																				? 'row-correct'
+																				: qGrade?.status === 'wrong'
+																					? 'row-wrong'
+																					: ''
+																		}`}
+																	>
+																		<span className="exam-q-num">{qNum}.</span>
+																		<div className="exam-bubbles">
+																			{CANONICAL_CHOICES.map((canon, bIdx) => {
+																				const displayLetter = choiceLetters[bIdx];
+																				const isSelected = selected === canon;
+																				let cls = 'exam-bubble';
+																				if (qGrade && qGrade.correctChoice) {
+																					if (isSelected && canon === qGrade.correctChoice) {
+																						cls += ' correct';
+																					} else if (isSelected && canon !== qGrade.correctChoice) {
+																						cls += ' wrong';
+																					} else if (!isSelected && canon === qGrade.correctChoice) {
+																						cls += ' key-hint';
+																					}
+																				} else if (isSelected) {
+																					cls += ' selected';
+																				}
+																				return (
+																					<button
+																						key={canon}
+																						type="button"
+																						className={cls}
+																						onClick={() =>
+																							setExamAnswers((prev) => {
+																								const next = { ...prev };
+																								if (next[qNum] === canon) delete next[qNum];
+																								else next[qNum] = canon;
+																								return next;
+																							})
+																						}
+																					>
+																						{displayLetter}
+																					</button>
+																				);
+																			})}
+																		</div>
+																	</div>
+																);
+															})}
+														</div>
+													</div>
+
+													<div className="exam-companion-section exam-log-section">
+														<div className="exam-companion-head">
+															<span className="exam-companion-label">{t('exam.logScoreTitle', undefined, lang)}</span>
+														</div>
+														<div className="exam-score-inputs">
+															<input
+																type="number"
+																className="exam-score-input"
+																value={scoreVal}
+																onChange={(e) => setScoreVal(e.target.value)}
+																placeholder={t('exam.scorePh', undefined, lang)}
+															/>
+															<span className="exam-score-sep">/</span>
+															<input
+																type="number"
+																className="exam-score-input"
+																value={totalVal}
+																onChange={(e) => setTotalVal(e.target.value)}
+																placeholder={t('exam.totalPh', undefined, lang)}
+															/>
+														</div>
+														<button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={saveExamAttempt}>
+															{t('exam.saveCompleteBtn', undefined, lang)}
+														</button>
+													</div>
+												</aside>
+											)}
+										</div>
+									</m.div>
+								</m.div>
+							)}
+						</AnimatePresence>
+
+						{/* Admin Answer Key Editor Modal */}
+						<AnimatePresence>
+							{keyModalTest && (
+								<m.div
+									className="modal-backdrop open"
+									initial={{ opacity: 0 }}
+									animate={{ opacity: 1 }}
+									exit={{ opacity: 0 }}
+									onClick={(e) => {
+										if (e.target === e.currentTarget) setKeyModalTest(null);
+									}}
+								>
+									<m.div className="modal-box admin-key-modal" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+										<div className="modal-header">
+											<div style={{ minWidth: 0 }}>
+												<h3 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+													<span>{t('key.modalTitle', undefined, lang)}</span>
+													<span className="badge badge-key">
+														{t('key.keyedStat', { done: keyedDraftCount, total: keyCount }, lang)}
+													</span>
+												</h3>
+												<div className="admin-key-subtitle">{keyModalTest.title}</div>
 											</div>
-											<div className="exam-score-inputs">
-												<input
-													type="number"
-													className="exam-score-input"
-													value={scoreVal}
-													onChange={(e) => setScoreVal(e.target.value)}
-													placeholder={t('exam.scorePh', undefined, lang)}
-												/>
-												<span className="exam-score-sep">/</span>
-												<input
-													type="number"
-													className="exam-score-input"
-													value={totalVal}
-													onChange={(e) => setTotalVal(e.target.value)}
-													placeholder={t('exam.totalPh', undefined, lang)}
-												/>
-											</div>
-											<button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={saveExamAttempt}>
-												{t('exam.saveCompleteBtn', undefined, lang)}
+											<button type="button" className="btn btn-ghost" onClick={() => setKeyModalTest(null)} aria-label="Close">
+												<CloseSvg />
 											</button>
 										</div>
-									</aside>
-								)}
-							</div>
-						</m.div>
-					</m.div>
-				)}
-			</AnimatePresence>
 
-			{/* Admin Add/Edit Modal */}
-			<AnimatePresence>
-				{adminModalOpen && (
-					<m.div
-						className="modal-backdrop open"
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						exit={{ opacity: 0 }}
-						onClick={(e) => {
-							if (e.target === e.currentTarget) setAdminModalOpen(false);
-						}}
-					>
-						<m.div className="modal-box" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-							<div className="modal-header">
-								<h3>{editTestId ? t('mock.modalEditTitle', undefined, lang) : t('mock.modalAddTitle', undefined, lang)}</h3>
-								<button type="button" className="btn btn-ghost" onClick={() => setAdminModalOpen(false)} aria-label="Close">
-									<CloseSvg />
-								</button>
-							</div>
-							<form onSubmit={saveAdminTest}>
-								<div className="form-group">
-									<label>{t('mock.fieldTitle', undefined, lang)}</label>
-									<input type="text" value={formTitle} onChange={(e) => setFormTitle(e.target.value)} required />
-								</div>
-								<div className="form-group">
-									<label>{t('mock.fieldSubject', undefined, lang)}</label>
-									<select value={formSubject} onChange={(e) => setFormSubject(e.target.value)}>
-										{SUBJECTS.filter((s) => s !== 'All').map((s) => (
-											<option key={s} value={s}>
-												{t(`subject.${s}`, undefined, lang)}
-											</option>
-										))}
-									</select>
-								</div>
-								<div className="form-group">
-									<label>{t('mock.fieldMeta', undefined, lang)}</label>
-									<input type="text" value={formMeta} onChange={(e) => setFormMeta(e.target.value)} required />
-								</div>
-								<div className="form-group">
-									<label>{t('mock.fieldUrl', undefined, lang)}</label>
-									<input type="text" value={formPdfUrl} onChange={(e) => setFormPdfUrl(e.target.value)} required />
-								</div>
-								<div className="modal-actions">
-									<button type="button" className="btn btn-outline" onClick={() => setAdminModalOpen(false)}>
-										{t('mock.cancel', undefined, lang)}
-									</button>
-									<button type="submit" className="btn btn-primary">
-										{t('mock.save', undefined, lang)}
-									</button>
-								</div>
-							</form>
-						</m.div>
-					</m.div>
-				)}
-			</AnimatePresence>
+										<div className="admin-key-controls">
+											<span className="admin-key-label">{t('key.countLabel', undefined, lang)}</span>
+											<div className="admin-key-presets">
+												{[20, 50, 100, 150].map((cnt) => (
+													<button
+														key={cnt}
+														type="button"
+														className={`preset-btn ${keyCount === cnt ? 'active' : ''}`}
+														onClick={() => setKeyCount(cnt)}
+													>
+														{cnt}
+													</button>
+												))}
+											</div>
+											<input
+												type="number"
+												className="admin-key-count-input"
+												min={1}
+												max={200}
+												value={keyCount}
+												onChange={(e) => {
+													const n = Math.max(1, Math.min(200, Math.round(Number(e.target.value) || 1)));
+													setKeyCount(n);
+												}}
+											/>
+										</div>
+
+										<div className="admin-key-bulk">
+											<label className="admin-key-label">{t('key.bulkLabel', undefined, lang)}</label>
+											<div className="admin-key-bulk-row">
+												<textarea
+													rows={2}
+													value={keyBulkText}
+													onChange={(e) => setKeyBulkText(e.target.value)}
+													placeholder={t('key.bulkPh', undefined, lang)}
+												/>
+												<button type="button" className="btn btn-outline btn-sm" onClick={applyBulkKey}>
+													{t('key.applyBulk', undefined, lang)}
+												</button>
+											</div>
+										</div>
+
+										<div className="admin-key-grid">
+											{Array.from({ length: keyCount }, (_, i) => i + 1).map((qNum) => (
+												<div key={qNum} className="admin-key-row">
+													<span className="exam-q-num">{qNum}.</span>
+													<div className="exam-bubbles">
+														{CANONICAL_CHOICES.map((canon, bIdx) => {
+															const active = keyDraft[qNum] === canon;
+															return (
+																<button
+																	key={canon}
+																	type="button"
+																	className={`exam-bubble ${active ? 'correct' : ''}`}
+																	onClick={() =>
+																		setKeyDraft((prev) => {
+																			const next = { ...prev };
+																			if (next[qNum] === canon) delete next[qNum];
+																			else next[qNum] = canon;
+																			return next;
+																		})
+																	}
+																>
+																	{choiceLetters[bIdx]}
+																</button>
+															);
+														})}
+													</div>
+												</div>
+											))}
+										</div>
+
+										<div className="modal-actions admin-key-footer">
+											<button
+												type="button"
+												className="btn btn-ghost"
+												onClick={() => {
+													setKeyDraft({});
+													setKeyBulkText('');
+												}}
+											>
+												{t('key.clearAll', undefined, lang)}
+											</button>
+											<div style={{ display: 'flex', gap: 8 }}>
+												<button type="button" className="btn btn-outline" onClick={() => setKeyModalTest(null)}>
+													{t('mock.cancel', undefined, lang)}
+												</button>
+												<button type="button" className="btn btn-primary" disabled={keySaving} onClick={saveKeyModal}>
+													{t('key.saveBtn', undefined, lang)}
+												</button>
+											</div>
+										</div>
+									</m.div>
+								</m.div>
+							)}
+						</AnimatePresence>
+
+						{/* Admin Add/Edit Modal */}
+						<AnimatePresence>
+							{adminModalOpen && (
+								<m.div
+									className="modal-backdrop open"
+									initial={{ opacity: 0 }}
+									animate={{ opacity: 1 }}
+									exit={{ opacity: 0 }}
+									onClick={(e) => {
+										if (e.target === e.currentTarget) setAdminModalOpen(false);
+									}}
+								>
+									<m.div className="modal-box" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+										<div className="modal-header">
+											<h3>{editTestId ? t('mock.modalEditTitle', undefined, lang) : t('mock.modalAddTitle', undefined, lang)}</h3>
+											<button type="button" className="btn btn-ghost" onClick={() => setAdminModalOpen(false)} aria-label="Close">
+												<CloseSvg />
+											</button>
+										</div>
+										<form onSubmit={saveAdminTest}>
+											<div className="form-group">
+												<label>{t('mock.fieldTitle', undefined, lang)}</label>
+												<input type="text" value={formTitle} onChange={(e) => setFormTitle(e.target.value)} required />
+											</div>
+											<div className="form-group">
+												<label>{t('mock.fieldSubject', undefined, lang)}</label>
+												<select value={formSubject} onChange={(e) => setFormSubject(e.target.value)}>
+													{SUBJECTS.filter((s) => s !== 'All').map((s) => (
+														<option key={s} value={s}>
+															{t(`subject.${s}`, undefined, lang)}
+														</option>
+													))}
+												</select>
+											</div>
+											<div className="form-group">
+												<label>{t('mock.fieldMeta', undefined, lang)}</label>
+												<input type="text" value={formMeta} onChange={(e) => setFormMeta(e.target.value)} required />
+											</div>
+											<div className="form-group">
+												<label>{t('mock.fieldUrl', undefined, lang)}</label>
+												<input type="text" value={formPdfUrl} onChange={(e) => setFormPdfUrl(e.target.value)} required />
+											</div>
+											<div className="modal-actions">
+												<button type="button" className="btn btn-outline" onClick={() => setAdminModalOpen(false)}>
+													{t('mock.cancel', undefined, lang)}
+												</button>
+												<button type="submit" className="btn btn-primary">
+													{t('mock.save', undefined, lang)}
+												</button>
+											</div>
+										</form>
+									</m.div>
+								</m.div>
+							)}
+						</AnimatePresence>
 					</MotionProvider>,
 					document.body,
 				)}

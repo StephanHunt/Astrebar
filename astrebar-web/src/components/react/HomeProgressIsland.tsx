@@ -68,7 +68,7 @@ export default function HomeProgressIsland() {
 					</div>
 					<div className="about-stats-grid study-dash-grid">
 						<a href="/mock-test" className="about-stat-card study-stat-link">
-							<div className="about-stat-value">{mocksDone} / 75</div>
+							<div className="about-stat-value">{mocksDone} / 31</div>
 							<div className="about-stat-label">{t('dash.mocksCompleted', undefined, lang)}</div>
 						</a>
 						<a href="/practice" className="about-stat-card study-stat-link">

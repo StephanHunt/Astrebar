@@ -5744,7 +5744,7 @@ var DEFAULT_PRACTICE_LESSONS = [
 					explanation: "Each term doubles the previous term and adds 1: (4×2)+1 = 9, (9×2)+1 = 19, (19×2)+1 = 39, (39×2)+1 = 79, so (79×2)+1 = 159."
 				},
 				{
-					q: "A patrol car travels 120 km in 1 hour 30 minutes. What is its average speed in km/h?",
+					q: "A training vehicle travels 120 km in 1 hour 30 minutes. What is its average speed in km/h?",
 					options: [
 						"75 km/h",
 						"80 km/h",
@@ -5755,7 +5755,7 @@ var DEFAULT_PRACTICE_LESSONS = [
 					explanation: "1 hour 30 minutes = 1.5 hours. Average speed = 120 km ÷ 1.5 hours = 80 km/h."
 				},
 				{
-					q: "A tactical vest originally costs 2,400 THB and is discounted by 15%. What is the sale price?",
+					q: "A training backpack originally costs 2,400 THB and is discounted by 15%. What is the sale price?",
 					options: [
 						"1,960 THB",
 						"2,040 THB",
@@ -5766,7 +5766,7 @@ var DEFAULT_PRACTICE_LESSONS = [
 					explanation: "15% of 2,400 = 360 THB. Sale price = 2,400 − 360 = 2,040 THB."
 				},
 				{
-					q: "A squad has male to female officers in a ratio of 5 : 3. If there are 40 officers in total, how many are female?",
+					q: "A cadet platoon has two squads in a ratio of 5 : 3. If there are 40 cadets in total, how many are in the smaller squad?",
 					options: [
 						"12",
 						"15",
@@ -5774,7 +5774,7 @@ var DEFAULT_PRACTICE_LESSONS = [
 						"25"
 					],
 					answer: 1,
-					explanation: "Total parts = 5 + 3 = 8. Female officers = (3 ÷ 8) × 40 = 15."
+					explanation: "Total parts = 5 + 3 = 8. Smaller squad = (3 ÷ 8) × 40 = 15 cadets."
 				},
 				{
 					q: "Find the next number in the sequence: 3, 6, 11, 18, 27, ___",
@@ -5799,7 +5799,7 @@ var DEFAULT_PRACTICE_LESSONS = [
 					explanation: "3x = 28 − 7 = 21, so x = 7. Substituting into 2x − 4 gives 2(7) − 4 = 10."
 				},
 				{
-					q: "Officer A can complete a report in 6 hours, and Officer B can complete it in 3 hours. Working together, how long will they take?",
+					q: "Cadet A can complete a report in 6 hours, and Cadet B can complete it in 3 hours. Working together, how long will they take?",
 					options: [
 						"1.5 hours",
 						"2 hours",
@@ -5862,7 +5862,7 @@ var DEFAULT_PRACTICE_LESSONS = [
 					explanation: "แต่ละพจน์เกิดจากการนำพจน์ก่อนหน้าคูณ 2 แล้วบวก 1: (4×2)+1 = 9, (9×2)+1 = 19, (19×2)+1 = 39, (39×2)+1 = 79 ดังนั้น (79×2)+1 = 159"
 				},
 				{
-					q: "รถสายตรวจแล่นได้ระยะทาง 120 กิโลเมตร ในเวลา 1 ชั่วโมง 30 นาที ความเร็วเฉลี่ยของรถคันนี้คือกี่กิโลเมตรต่อชั่วโมง?",
+					q: "รถฝึกภาคสนามแล่นได้ระยะทาง 120 กิโลเมตร ในเวลา 1 ชั่วโมง 30 นาที ความเร็วเฉลี่ยของรถคันนี้คือกี่กิโลเมตรต่อชั่วโมง?",
 					options: [
 						"75 กม./ชม.",
 						"80 กม./ชม.",
@@ -5873,7 +5873,7 @@ var DEFAULT_PRACTICE_LESSONS = [
 					explanation: "1 ชั่วโมง 30 นาที = 1.5 ชั่วโมง ดังนั้น ความเร็วเฉลี่ย = 120 กม. ÷ 1.5 ชม. = 80 กม./ชม."
 				},
 				{
-					q: "เสื้อเกราะยุทธวิธีราคาปกติ 2,400 บาท ลดราคา 15% จะต้องจ่ายเงินกี่บาท?",
+					q: "เป้สนามราคาปกติ 2,400 บาท ลดราคา 15% จะต้องจ่ายเงินกี่บาท?",
 					options: [
 						"1,960 บาท",
 						"2,040 บาท",
@@ -5884,15 +5884,15 @@ var DEFAULT_PRACTICE_LESSONS = [
 					explanation: "ส่วนลด 15% ของ 2,400 = 360 บาท ราคาหลังหักส่วนลด = 2,400 − 360 = 2,040 บาท"
 				},
 				{
-					q: "หน่วยปฏิบัติการมีตำรวจชายต่อหญิงในอัตราส่วน 5 : 3 หากมีกำลังพลทั้งหมด 40 นาย จะมีตำรวจหญิงกี่นาย?",
+					q: "หมวดนักเรียนเตรียมทหารแบ่งเป็นสองหมู่ในอัตราส่วน 5 : 3 หากมีนักเรียนทั้งหมด 40 คน หมู่เล็กมีกี่คน?",
 					options: [
-						"12 นาย",
-						"15 นาย",
-						"18 นาย",
-						"25 นาย"
+						"12 คน",
+						"15 คน",
+						"18 คน",
+						"25 คน"
 					],
 					answer: 1,
-					explanation: "อัตราส่วนรวม = 5 + 3 = 8 ส่วน จำนวนตำรวจหญิง = (3 ÷ 8) × 40 = 15 นาย"
+					explanation: "อัตราส่วนรวม = 5 + 3 = 8 ส่วน หมู่เล็ก = (3 ÷ 8) × 40 = 15 คน"
 				},
 				{
 					q: "จงหาตัวเลขถัดไปในอนุกรม: 3, 6, 11, 18, 27, ___",
@@ -5917,7 +5917,7 @@ var DEFAULT_PRACTICE_LESSONS = [
 					explanation: "3x = 28 − 7 = 21 จะได้ x = 7 นำไปแทนค่าใน 2x − 4 = 2(7) − 4 = 10"
 				},
 				{
-					q: "เจ้าหน้าที่ ก ทำรายงานเสร็จใน 6 ชั่วโมง เจ้าหน้าที่ ข ทำเสร็จใน 3 ชั่วโมง หากช่วยกันทำจะเสร็จในกี่ชั่วโมง?",
+					q: "นักเรียน ก ทำรายงานเสร็จใน 6 ชั่วโมง นักเรียน ข ทำเสร็จใน 3 ชั่วโมง หากช่วยกันทำจะเสร็จในกี่ชั่วโมง?",
 					options: [
 						"1.5 ชั่วโมง",
 						"2 ชั่วโมง",
@@ -5966,238 +5966,238 @@ var DEFAULT_PRACTICE_LESSONS = [
 	{
 		id: "lesson-2",
 		en: {
-			title: "Lesson 2: Criminal Law & Police Act Essentials",
-			subtitle: "Law & Police Act • 10 Questions",
-			summaryTitle: "Core Concept: Criminal Liability, Defense & Procedure",
-			summaryText: "Focus on core Thai Criminal Code rules (intent, negligence, attempt, self-defense, necessity, age thresholds) and Criminal Procedure rules (warrants, flagrant offenses, and suspect rights).",
+			title: "Lesson 2: Physics & Mechanics Fundamentals",
+			subtitle: "Physics • 10 Questions",
+			summaryTitle: "Core Concept: Kinematics, Forces, Energy, Electricity & Fluids",
+			summaryText: "Master high-weight Armed Forces Prep Cadet physics concepts: uniform acceleration equations (SUVAT), Newton's laws, work-energy theorem, hydrostatic pressure, Ohm's law, projectile motion, and wave speed.",
 			questions: [
 				{
-					q: "Which condition is required for an act to qualify as lawful self-defense?",
+					q: "A car accelerates uniformly from rest at 3 m/s² for 4 seconds. What is its final velocity?",
 					options: [
-						"The threat has already ended an hour ago",
-						"The danger is unlawful and imminent",
-						"Any level of force is allowed regardless of threat",
-						"A written permit was obtained beforehand"
-					],
-					answer: 1,
-					explanation: "Lawful self-defense requires an immediate (imminent) unlawful danger and a proportionate defensive response."
-				},
-				{
-					q: "When can an officer conduct an arrest without a prior court warrant?",
-					options: [
-						"Whenever a neighbor makes an unverified rumor",
-						"When the suspect is caught committing a flagrant offense",
-						"Only on weekdays between 08:00 and 16:00",
-						"Never under any circumstances"
-					],
-					answer: 1,
-					explanation: "An arrest without a warrant is permitted when a person is caught in the act (flagrante delicto) or under urgent statutory exceptions."
-				},
-				{
-					q: "Under the Thai Criminal Code (Section 73), a child of what age is exempt from criminal punishment?",
-					options: [
-						"Not over 10 years old",
-						"Not over 12 years old",
-						"Not over 15 years old",
-						"Not over 18 years old"
-					],
-					answer: 1,
-					explanation: "Under the amended Section 73 of the Thai Criminal Code, a child not over 12 years of age shall not be punished for committing an offense."
-				},
-				{
-					q: "Under Section 59, committing an act without intent but failing to exercise the care a reasonable person would in the same situation is called what?",
-					options: [
-						"Premeditation",
-						"Provocation",
-						"Negligence",
-						"Necessity"
+						"6 m/s",
+						"9 m/s",
+						"12 m/s",
+						"16 m/s"
 					],
 					answer: 2,
-					explanation: "Section 59 defines negligence as acting without intent, yet without the care that a person of ordinary prudence would exercise under such circumstances."
+					explanation: "Using v = u + at: v = 0 + (3)(4) = 12 m/s."
 				},
 				{
-					q: "Under Section 80 of the Thai Criminal Code, what punishment generally applies to an attempted offense?",
+					q: "An object of mass 5 kg is pushed with a net force of 20 N on a frictionless surface. What is its acceleration?",
 					options: [
-						"One-half (1/2) of the prescribed penalty",
-						"Two-thirds (2/3) of the prescribed penalty",
-						"Full penalty without reduction",
-						"Warning only"
+						"2 m/s²",
+						"4 m/s²",
+						"5 m/s²",
+						"10 m/s²"
 					],
 					answer: 1,
-					explanation: "Section 80 stipulates that whoever attempts to commit an offense shall generally be liable to two-thirds (2/3) of the punishment prescribed by law."
+					explanation: "By Newton's Second Law (F = ma): a = F ÷ m = 20 ÷ 5 = 4 m/s²."
 				},
 				{
-					q: "As a general rule under the Criminal Procedure Code, what is required before searching a private residence?",
+					q: "What is the kinetic energy of a 2 kg ball moving at a speed of 6 m/s?",
 					options: [
-						"A search warrant issued by a court",
-						"Only a verbal notice to a neighbor",
-						"An email sent to the district office",
-						"No authorization is ever needed"
-					],
-					answer: 0,
-					explanation: "Searching a private place generally requires a judicial search warrant unless strict statutory exceptions (such as hot pursuit or flagrant offense inside) apply."
-				},
-				{
-					q: "Under Section 18 of the Thai Criminal Code, which of the following is the most severe statutory criminal punishment?",
-					options: [
-						"Forfeiture of property",
-						"Fine",
-						"Confinement",
-						"Death penalty"
+						"12 J",
+						"18 J",
+						"24 J",
+						"36 J"
 					],
 					answer: 3,
-					explanation: "Section 18 lists the five criminal punishments in order of severity: death, imprisonment, confinement, fine, and forfeiture of property."
+					explanation: "Ek = ½mv² = ½(2)(6²) = 36 Joules."
 				},
 				{
-					q: "Under Section 86, a Supporter who aids or facilitates an offense before or during its commission faces what fraction of the prescribed punishment?",
+					q: "A ball is thrown straight upward with an initial speed of 20 m/s (use g = 10 m/s²). What is its maximum height?",
 					options: [
-						"One-third (1/3)",
-						"One-half (1/2)",
-						"Two-thirds (2/3)",
-						"Double the penalty"
+						"10 m",
+						"15 m",
+						"20 m",
+						"40 m"
 					],
 					answer: 2,
-					explanation: "Under Section 86 of the Thai Criminal Code, a supporter (ผู้สนับสนุน) is liable to two-thirds (2/3) of the punishment prescribed for the offense."
+					explanation: "At maximum height v = 0. Using v² = u² − 2gH: 0 = 400 − 20H, so H = 20 m."
 				},
 				{
-					q: "Under Section 83 of the Criminal Procedure Code, what must an arresting officer inform the suspect immediately upon arrest?",
+					q: "A constant horizontal force of 15 N moves a crate 8 m in the direction of the force. How much work is done?",
 					options: [
-						"Only the location of the nearest hospital",
-						"The charge and the right to remain silent or contact a lawyer/trusted person",
-						"The officer's home address",
-						"Nothing until arriving at court"
+						"60 J",
+						"90 J",
+						"120 J",
+						"150 J"
+					],
+					answer: 2,
+					explanation: "Work W = F·s = 15 × 8 = 120 Joules."
+				},
+				{
+					q: "A resistor of 6 Ω is connected across a 12 V battery. What is the electric current flowing through it?",
+					options: [
+						"0.5 A",
+						"2 A",
+						"6 A",
+						"18 A"
 					],
 					answer: 1,
-					explanation: "Officers must inform the arrested person of the charge, show the warrant if any, and notify them of their right to remain silent and to contact a lawyer or trusted person."
+					explanation: "By Ohm's Law (V = IR): I = V ÷ R = 12 ÷ 6 = 2 Amperes."
 				},
 				{
-					q: "Acting under unavoidable compulsion to save oneself or another from imminent danger not caused by one's own fault is known as what?",
+					q: "Two 4 Ω resistors are connected in parallel. What is their equivalent resistance?",
 					options: [
-						"Act of necessity (Section 67)",
-						"Self-defense (Section 68)",
-						"Attempted offense (Section 80)",
-						"Instigation (Section 84)"
+						"1 Ω",
+						"2 Ω",
+						"4 Ω",
+						"8 Ω"
+					],
+					answer: 1,
+					explanation: "For identical resistors in parallel: Req = R ÷ n = 4 ÷ 2 = 2 Ω."
+				},
+				{
+					q: "A sound wave has a frequency of 500 Hz and a wavelength of 0.68 m. What is its speed?",
+					options: [
+						"340 m/s",
+						"300 m/s",
+						"250 m/s",
+						"170 m/s"
 					],
 					answer: 0,
-					explanation: "Section 67 governs acts of necessity (กระทำด้วยความจำเป็น), which excuse punishment when escaping unavoidable imminent danger not created by one's own fault."
+					explanation: "Using v = fλ: v = 500 × 0.68 = 340 m/s."
+				},
+				{
+					q: "What is the gauge pressure at a depth of 5 m below the surface of freshwater (ρ = 1,000 kg/m³, g = 10 m/s²)?",
+					options: [
+						"5,000 Pa",
+						"10,000 Pa",
+						"50,000 Pa",
+						"100,000 Pa"
+					],
+					answer: 2,
+					explanation: "Hydrostatic gauge pressure P = ρgh = 1,000 × 10 × 5 = 50,000 Pa (50 kPa)."
+				},
+				{
+					q: "A machine lifts a 10 kg box vertically by 4 m in 2 seconds (use g = 10 m/s²). What is its average power output?",
+					options: [
+						"100 W",
+						"200 W",
+						"400 W",
+						"800 W"
+					],
+					answer: 1,
+					explanation: "Work W = mgh = 10 × 10 × 4 = 400 J. Power P = W ÷ t = 400 ÷ 2 = 200 Watts."
 				}
 			]
 		},
 		th: {
-			title: "บทที่ 2: หลักกฎหมายอาญาและ พ.ร.บ. ตำรวจ",
-			subtitle: "กฎหมายและ พ.ร.บ. ตำรวจ • 10 ข้อ",
-			summaryTitle: "หลักสำคัญ: ความรับผิดทางอาญา การป้องกัน และวิธีพิจารณาความอาญา",
-			summaryText: "ทบทวนหลักกฎหมายอาญาที่ออกสอบประจำ เช่น เจตนา ประมาท พยายามกระทำความผิด การป้องกันโดยชอบด้วยกฎหมาย ความจำเป็น เกณฑ์อายุ และหลักการจับ-ค้นตาม ป.วิ.อาญา",
+			title: "บทที่ 2: ฟิสิกส์และกลศาสตร์พื้นฐาน",
+			subtitle: "ฟิสิกส์ • 10 ข้อ",
+			summaryTitle: "หลักสำคัญ: การเคลื่อนที่ แรง พลังงาน ไฟฟ้า และของไหล",
+			summaryText: "ทบทวนสูตรฟิสิกส์ที่ออกสอบเตรียมทหารเป็นประจำ ได้แก่ สมการการเคลื่อนที่ความเร่งคงที่ กฎนิวตัน งาน-พลังงาน ความดันของไหล กฎของโอห์ม คลื่น และกำลัง",
 			questions: [
 				{
-					q: "ข้อใดคือเงื่อนไขสำคัญของการกระทำที่ถือเป็นการป้องกันโดยชอบด้วยกฎหมาย?",
+					q: "รถยนต์เริ่มเคลื่อนที่จากหยุดนิ่งด้วยความเร่งคงที่ 3 m/s² เป็นเวลา 4 วินาที ความเร็วปลายเท่ากับเท่าใด?",
 					options: [
-						"ภยันตรายนั้นได้ผ่านพ้นไปแล้วหนึ่งชั่วโมง",
-						"มีภยันตรายอันละเมิดต่อกฎหมายและใกล้จะถึง",
-						"สามารถใช้กำลังระดับใดก็ได้โดยไม่ต้องคำนึงถึงเหตุ",
-						"ต้องได้รับใบอนุญาตเป็นลายลักษณ์อักษรล่วงหน้า"
-					],
-					answer: 1,
-					explanation: "การป้องกันโดยชอบด้วยกฎหมาย (มาตรา 68) ต้องมีภยันตรายอันละเมิดต่อกฎหมายที่ใกล้จะถึง และต้องกระทำพอสมควรแก่เหตุ"
-				},
-				{
-					q: "เจ้าพนักงานตำรวจสามารถจับกุมผู้ต้องสงสัยโดยไม่มีหมายจับของศาลได้ในกรณีใด?",
-					options: [
-						"เมื่อเพื่อนบ้านเล่าลือโดยไม่มีหลักฐานยืนยัน",
-						"เมื่อพบการกระทำความผิดซึ่งหน้า",
-						"เฉพาะวันทำการระหว่างเวลา 08:00 ถึง 16:00 น.",
-						"ไม่สามารถทำได้ในทุกกรณี"
-					],
-					answer: 1,
-					explanation: "การจับกุมโดยไม่มีหมายจับทำได้เมื่อบุคคลนั้นกระทำความผิดซึ่งหน้า หรือมีเหตุจำเป็นเร่งด่วนตามที่ประมวลกฎหมายวิธีพิจารณาความอาญากำหนด"
-				},
-				{
-					q: "ตามประมวลกฎหมายอาญาฉบับแก้ไขเพิ่มเติม (มาตรา 73) เด็กอายุไม่เกินกี่ปีกระทำความผิดไม่ต้องรับโทษ?",
-					options: [
-						"ไม่เกิน 10 ปี",
-						"ไม่เกิน 12 ปี",
-						"ไม่เกิน 15 ปี",
-						"ไม่เกิน 18 ปี"
-					],
-					answer: 1,
-					explanation: "ตามประมวลกฎหมายอาญา มาตรา 73 (แก้ไข พ.ศ. 2565) เด็กอายุยังไม่เกิน 12 ปี กระทำการอันกฎหมายบัญญัติเป็นความผิด เด็กนั้นไม่ต้องรับโทษ"
-				},
-				{
-					q: "ตามมาตรา 59 การกระทำโดยมิใช่เจตนา แต่ปราศจากความระมัดระวังซึ่งบุคคลในภาวะเช่นนั้นจักต้องมีตามวิสัยและพฤติการณ์ เรียกว่าอะไร?",
-					options: [
-						"การไตร่ตรองไว้ก่อน",
-						"การบันดาลโทสะ",
-						"การกระทำโดยประมาท",
-						"การกระทำด้วยความจำเป็น"
+						"6 m/s",
+						"9 m/s",
+						"12 m/s",
+						"16 m/s"
 					],
 					answer: 2,
-					explanation: "มาตรา 59 วรรคสี่ นิยาม 'การกระทำโดยประมาท' ว่าเป็นการกระทำความผิดมิใช่โดยเจตนา แต่กระทำโดยปราศจากความระมัดระวังตามวิสัยและพฤติการณ์"
+					explanation: "จากสูตร v = u + at จะได้ v = 0 + (3)(4) = 12 m/s"
 				},
 				{
-					q: "ตามมาตรา 80 ผู้พยายามกระทำความผิด โดยหลักทั่วไปต้องระวางโทษตามข้อใด?",
+					q: "ออกแรงลัพธ์ 20 N ผลักวัตถุมวล 5 kg บนพื้นไร้ความเสียดทาน วัตถุจะมีความเร่งเท่าใด?",
 					options: [
-						"กึ่งหนึ่ง (1/2) ของโทษที่กฎหมายกำหนด",
-						"สองในสามส่วน (2/3) ของโทษที่กฎหมายกำหนด",
-						"รับโทษเต็มอัตราโดยไม่ลดโทษ",
-						"ว่ากล่าวตักเตือนเท่านั้น"
+						"2 m/s²",
+						"4 m/s²",
+						"5 m/s²",
+						"10 m/s²"
 					],
 					answer: 1,
-					explanation: "มาตรา 80 บัญญัติว่าผู้ใดพยายามกระทำความผิด ผู้นั้นต้องระวางโทษสองในสามส่วนของโทษที่กฎหมายกำหนดไว้สำหรับความผิดนั้น"
+					explanation: "จากกฎข้อที่ 2 ของนิวตัน F = ma จะได้ a = F ÷ m = 20 ÷ 5 = 4 m/s²"
 				},
 				{
-					q: "โดยหลักทั่วไปตามประมวลกฎหมายวิธีพิจารณาความอาญา การเข้าค้นในที่รโหฐานจะต้องมีสิ่งใด?",
+					q: "ลูกบอลมวล 2 kg เคลื่อนที่ด้วยอัตราเร็ว 6 m/s จะมีพลังงานจลน์เท่าใด?",
 					options: [
-						"หมายค้นที่ออกโดยศาล",
-						"คำบอกเล่าจากเพื่อนบ้านเท่านั้น",
-						"จดหมายแจ้งไปยังที่ว่าการอำเภอ",
-						"ไม่จำเป็นต้องขออนุญาตใดๆ"
-					],
-					answer: 0,
-					explanation: "การค้นในที่รโหฐานโดยหลักต้องมีคำสั่งหรือหมายค้นของศาล เว้นแต่เข้าข้อยกเว้นเร่งด่วนที่กฎหมายบัญญัติไว้ชัดเจน"
-				},
-				{
-					q: "ตามมาตรา 18 แห่งประมวลกฎหมายอาญา โทษทางอาญาที่หนักที่สุดคือข้อใด?",
-					options: [
-						"ริบทรัพย์สิน",
-						"ปรับ",
-						"กักขัง",
-						"ประหารชีวิต"
+						"12 J",
+						"18 J",
+						"24 J",
+						"36 J"
 					],
 					answer: 3,
-					explanation: "มาตรา 18 กำหนดโทษสำหรับลงแก่ผู้กระทำความผิด 5 สถาน เรียงจากหนักไปเบา คือ ประหารชีวิต จำคุก กักขัง ปรับ และริบทรัพย์สิน"
+					explanation: "จากสูตร Ek = ½mv² จะได้ Ek = ½(2)(6²) = 36 จูล"
 				},
 				{
-					q: "ตามมาตรา 86 ผู้สนับสนุนการกระทำความผิดต้องระวางโทษกี่ส่วนของโทษที่กำหนดไว้สำหรับความผิดนั้น?",
+					q: "โยนลูกบอลขึ้นในแนวดิ่งด้วยความเร็วต้น 20 m/s (กำหนด g = 10 m/s²) ลูกบอลจะขึ้นไปได้สูงสุดกี่เมตร?",
 					options: [
-						"หนึ่งในสามส่วน (1/3)",
-						"กึ่งหนึ่ง (1/2)",
-						"สองในสามส่วน (2/3)",
-						"สองเท่าของโทษปกติ"
+						"10 m",
+						"15 m",
+						"20 m",
+						"40 m"
 					],
 					answer: 2,
-					explanation: "มาตรา 86 กำหนดให้ผู้สนับสนุนต้องระวางโทษสองในสามส่วนของโทษที่กำหนดไว้สำหรับความผิดที่สนับสนุนนั้น"
+					explanation: "ที่จุดสูงสุด v = 0 ใช้สูตร v² = u² − 2gH จะได้ 0 = 400 − 20H ดังนั้น H = 20 เมตร"
 				},
 				{
-					q: "ตาม ป.วิ.อาญา มาตรา 83 เมื่อเจ้าพนักงานทำการจับกุมผู้ต้องหา ต้องแจ้งสิ่งใดให้ผู้ถูกจับทราบทันที?",
+					q: "ออกแรงคงที่ 15 N ในแนวระดับผลักกล่องให้เคลื่อนที่ไปตามแนวแรงได้ระยะทาง 8 m เกิดงานเท่าใด?",
 					options: [
-						"แจ้งเฉพาะที่ตั้งโรงพยาบาลใกล้เคียง",
-						"แจ้งข้อกล่าวหา สิทธิที่จะไม่ให้การ และสิทธิในการพบทนายความหรือผู้ไว้วางใจ",
-						"แจ้งที่อยู่ส่วนตัวของเจ้าพนักงาน",
-						"ไม่ต้องแจ้งใดๆ จนกว่าจะถึงศาล"
+						"60 J",
+						"90 J",
+						"120 J",
+						"150 J"
+					],
+					answer: 2,
+					explanation: "จากสูตรงาน W = F·s จะได้ W = 15 × 8 = 120 จูล"
+				},
+				{
+					q: "นำตัวต้านทาน 6 Ω ต่อคร่อมแบตเตอรี่ 12 V จะมีกระแสไฟฟ้าไหลผ่านกี่แอมแปร์?",
+					options: [
+						"0.5 A",
+						"2 A",
+						"6 A",
+						"18 A"
 					],
 					answer: 1,
-					explanation: "มาตรา 83 กำหนดให้แจ้งข้อกล่าวหา แสดงหมายจับ (ถ้ามี) และแจ้งสิทธิที่จะไม่ให้การ รวมถึงสิทธิพบและปรึกษาทนายความหรือแจ้งญาติ"
+					explanation: "จากกฎของโอห์ม V = IR จะได้ I = V ÷ R = 12 ÷ 6 = 2 แอมแปร์"
 				},
 				{
-					q: "การกระทำเพื่อให้พ้นจากภยันตรายที่ใกล้จะถึงและไม่สามารถหลีกเลี่ยงให้พ้นโดยวิธีอื่นใดได้ โดยภยันตรายนั้นตนมิได้ก่อให้เกิดขึ้นเพราะความผิดของตน เรียกว่าอะไร?",
+					q: "นำตัวต้านทานขนาด 4 Ω จำนวน 2 ตัว มาต่อแบบขนาน จะได้ความต้านทานรวมเท่าใด?",
 					options: [
-						"การกระทำด้วยความจำเป็น (มาตรา 67)",
-						"การป้องกันโดยชอบ (มาตรา 68)",
-						"การพยายามกระทำความผิด (มาตรา 80)",
-						"การใช้ให้กระทำความผิด (มาตรา 84)"
+						"1 Ω",
+						"2 Ω",
+						"4 Ω",
+						"8 Ω"
+					],
+					answer: 1,
+					explanation: "ตัวต้านทานเท่ากันต่อขนาน ใช้ Req = R ÷ n = 4 ÷ 2 = 2 Ω"
+				},
+				{
+					q: "คลื่นเสียงมีความถี่ 500 Hz และความยาวคลื่น 0.68 m อัตราเร็วของเสียงเท่ากับเท่าใด?",
+					options: [
+						"340 m/s",
+						"300 m/s",
+						"250 m/s",
+						"170 m/s"
 					],
 					answer: 0,
-					explanation: "มาตรา 67 บัญญัติเรื่อง 'การกระทำด้วยความจำเป็น' ซึ่งผู้กระทำไม่ต้องรับโทษหากทำพอสมควรแก่เหตุเพื่อพ้นภยันตรายที่หลีกเลี่ยงไม่ได้"
+					explanation: "จากสูตร v = fλ จะได้ v = 500 × 0.68 = 340 m/s"
+				},
+				{
+					q: "จงหาความดันเกจที่ความลึก 5 m ใต้ผิวน้ำจืด (กำหนด ρ = 1,000 kg/m³, g = 10 m/s²)",
+					options: [
+						"5,000 Pa",
+						"10,000 Pa",
+						"50,000 Pa",
+						"100,000 Pa"
+					],
+					answer: 2,
+					explanation: "จากสูตรความดันของไหล P = ρgh = 1,000 × 10 × 5 = 50,000 Pa (50 kPa)"
+				},
+				{
+					q: "เครื่องจักรยกกล่องมวล 10 kg ขึ้นในแนวดิ่งสูง 4 m ภายในเวลา 2 วินาที (g = 10 m/s²) มีกำลังเฉลี่ยกี่วัตต์?",
+					options: [
+						"100 W",
+						"200 W",
+						"400 W",
+						"800 W"
+					],
+					answer: 1,
+					explanation: "งาน W = mgh = 10 × 10 × 4 = 400 J ดังนั้นกำลัง P = W ÷ t = 400 ÷ 2 = 200 วัตต์"
 				}
 			]
 		}
@@ -6326,7 +6326,7 @@ var DEFAULT_PRACTICE_LESSONS = [
 			title: "บทที่ 3: ไวยากรณ์และการใช้ภาษาอังกฤษ",
 			subtitle: "ภาษาอังกฤษ • 10 ข้อ",
 			summaryTitle: "หลักสำคัญ: If-Clause, Tenses, Subject-Verb Agreement และบทสนทนา",
-			summaryText: "ข้อสอบภาษาอังกฤษสายตำรวจและเตรียมทหารออกเรื่อง If-Clause, การเรียง Tense, Passive Voice, ความสอดคล้องของประธาน-กริยา, Gerund, คำศัพท์ และบทสนทนาที่สุภาพเป็นประจำทุกปี",
+			summaryText: "ข้อสอบภาษาอังกฤษเตรียมทหารออกเรื่อง If-Clause, การเรียง Tense, Passive Voice, ความสอดคล้องของประธาน-กริยา, Gerund, คำศัพท์ และบทสนทนาที่สุภาพเป็นประจำทุกปี",
 			questions: [
 				{
 					q: "If I ___ the commanding officer, I would improve the training schedule immediately.",
@@ -7711,19 +7711,58 @@ function createApiApp(env) {
 			}, 500);
 		}
 	});
+	const normalizeAnswerKeyInput = (raw) => {
+		const mapChoice = (val) => {
+			const s = String(val ?? "").trim().toUpperCase();
+			if (s === "A" || s === "ก" || s === "1") return "A";
+			if (s === "B" || s === "ข" || s === "2") return "B";
+			if (s === "C" || s === "ค" || s === "3") return "C";
+			if (s === "D" || s === "ง" || s === "4") return "D";
+			return null;
+		};
+		let source = raw;
+		if (typeof raw === "string") {
+			const trimmed = raw.trim();
+			if (!trimmed) return {};
+			try {
+				source = JSON.parse(trimmed);
+			} catch {
+				return {};
+			}
+		}
+		if (!source || typeof source !== "object" || Array.isArray(source)) return {};
+		const out = {};
+		for (const [k, v] of Object.entries(source)) {
+			const qNum = Number(k);
+			const ch = mapChoice(v);
+			if (Number.isInteger(qNum) && qNum >= 1 && qNum <= 200 && ch) out[String(qNum)] = ch;
+		}
+		return out;
+	};
+	const normalizeQuestionCount = (raw, keyObj) => {
+		const maxKey = Object.keys(keyObj).reduce((m, k) => Math.max(m, Number(k) || 0), 0);
+		const n = Math.round(Number(raw) || 0);
+		if (n >= 1 && n <= 200) return Math.max(n, maxKey);
+		return maxKey > 0 ? maxKey : 0;
+	};
 	app.get("/mock-tests", async (c) => {
 		try {
-			const { results } = await env.DB.prepare("SELECT id, title, subject, meta_info, pdf_url, pages, size_kb FROM mock_tests ORDER BY id ASC").all();
-			const list = (results || []).map((r) => ({
-				id: r.id,
-				title: r.title,
-				subject: r.subject,
-				meta: r.meta_info,
-				pdfUrl: r.pdf_url,
-				pages: r.pages,
-				size_kb: r.size_kb
-			}));
-			c.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+			const { results } = await env.DB.prepare("SELECT id, title, subject, meta_info, pdf_url, pages, size_kb, answer_key, question_count FROM mock_tests ORDER BY id ASC").all();
+			const list = (results || []).map((r) => {
+				const answerKey = normalizeAnswerKeyInput(r.answer_key);
+				return {
+					id: r.id,
+					title: r.title,
+					subject: r.subject,
+					meta: r.meta_info,
+					pdfUrl: r.pdf_url,
+					pages: r.pages,
+					size_kb: r.size_kb,
+					answerKey,
+					questionCount: normalizeQuestionCount(r.question_count, answerKey)
+				};
+			});
+			c.header("Cache-Control", "no-cache");
 			return c.json(list);
 		} catch (err) {
 			console.error("Error fetching mock tests:", err);
@@ -7732,7 +7771,7 @@ function createApiApp(env) {
 	});
 	app.post("/mock-tests", async (c) => {
 		try {
-			const { title, subject, meta, pdfUrl, email, discord_id } = await c.req.json();
+			const { title, subject, meta, pdfUrl, answerKey, questionCount, email, discord_id } = await c.req.json();
 			const requester = await findUser(env.DB, email, discord_id);
 			if (!requester || requester.role !== "admin") return c.json({
 				success: false,
@@ -7743,7 +7782,10 @@ function createApiApp(env) {
 				message: "Title and subject are required"
 			}, 400);
 			const cleanUrl = String(pdfUrl || "").replace(/^\.\//, "/");
-			const res = await env.DB.prepare("INSERT INTO mock_tests (title, subject, meta_info, pdf_url, uploaded_by) VALUES (?, ?, ?, ?, ?)").bind(String(title).trim(), String(subject).trim(), meta || "150 Questions • 180 Mins", cleanUrl, requester.id).run();
+			const normKey = normalizeAnswerKeyInput(answerKey);
+			const normCount = normalizeQuestionCount(questionCount, normKey);
+			const keyJson = Object.keys(normKey).length > 0 ? JSON.stringify(normKey) : "";
+			const res = await env.DB.prepare("INSERT INTO mock_tests (title, subject, meta_info, pdf_url, answer_key, question_count, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(String(title).trim(), String(subject).trim(), meta || "150 Questions • 180 Mins", cleanUrl, keyJson, normCount, requester.id).run();
 			return c.json({
 				success: true,
 				test: {
@@ -7751,7 +7793,9 @@ function createApiApp(env) {
 					title: String(title).trim(),
 					subject: String(subject).trim(),
 					meta: meta || "150 Questions • 180 Mins",
-					pdfUrl: cleanUrl
+					pdfUrl: cleanUrl,
+					answerKey: normKey,
+					questionCount: normCount
 				}
 			});
 		} catch {
@@ -7761,9 +7805,38 @@ function createApiApp(env) {
 			}, 500);
 		}
 	});
+	app.put("/mock-tests/answer-key", async (c) => {
+		try {
+			const { id, answerKey, questionCount, email, discord_id } = await c.req.json();
+			const requester = await findUser(env.DB, email, discord_id);
+			if (!requester || requester.role !== "admin") return c.json({
+				success: false,
+				message: "Only administrators can edit answer keys."
+			}, 403);
+			if (!id) return c.json({
+				success: false,
+				message: "Mock test ID is required"
+			}, 400);
+			const normKey = normalizeAnswerKeyInput(answerKey);
+			const normCount = normalizeQuestionCount(questionCount, normKey);
+			const keyJson = Object.keys(normKey).length > 0 ? JSON.stringify(normKey) : "";
+			await env.DB.prepare("UPDATE mock_tests SET answer_key = ?, question_count = ? WHERE id = ?").bind(keyJson, normCount, id).run();
+			return c.json({
+				success: true,
+				id,
+				answerKey: normKey,
+				questionCount: normCount
+			});
+		} catch {
+			return c.json({
+				success: false,
+				message: "Failed to save answer key"
+			}, 500);
+		}
+	});
 	app.put("/mock-tests", async (c) => {
 		try {
-			const { id, title, subject, meta, pdfUrl, email, discord_id } = await c.req.json();
+			const { id, title, subject, meta, pdfUrl, answerKey, questionCount, email, discord_id } = await c.req.json();
 			const requester = await findUser(env.DB, email, discord_id);
 			if (!requester || requester.role !== "admin") return c.json({
 				success: false,
@@ -7774,7 +7847,28 @@ function createApiApp(env) {
 				message: "ID, title, and subject are required"
 			}, 400);
 			const cleanUrl = String(pdfUrl || "").replace(/^\.\//, "/");
+			if (answerKey !== void 0 || questionCount !== void 0) {
+				const existing = await env.DB.prepare("SELECT answer_key, question_count FROM mock_tests WHERE id = ?").bind(id).first();
+				const normKey = answerKey !== void 0 ? normalizeAnswerKeyInput(answerKey) : normalizeAnswerKeyInput(existing?.answer_key);
+				const normCount = questionCount !== void 0 ? normalizeQuestionCount(questionCount, normKey) : normalizeQuestionCount(existing?.question_count, normKey);
+				const keyJson = Object.keys(normKey).length > 0 ? JSON.stringify(normKey) : "";
+				await env.DB.prepare("UPDATE mock_tests SET title = ?, subject = ?, meta_info = ?, pdf_url = ?, answer_key = ?, question_count = ? WHERE id = ?").bind(String(title).trim(), String(subject).trim(), meta || "", cleanUrl, keyJson, normCount, id).run();
+				return c.json({
+					success: true,
+					test: {
+						id,
+						title: String(title).trim(),
+						subject: String(subject).trim(),
+						meta,
+						pdfUrl: cleanUrl,
+						answerKey: normKey,
+						questionCount: normCount
+					}
+				});
+			}
 			await env.DB.prepare("UPDATE mock_tests SET title = ?, subject = ?, meta_info = ?, pdf_url = ? WHERE id = ?").bind(String(title).trim(), String(subject).trim(), meta || "", cleanUrl, id).run();
+			const updated = await env.DB.prepare("SELECT answer_key, question_count FROM mock_tests WHERE id = ?").bind(id).first();
+			const normKey = normalizeAnswerKeyInput(updated?.answer_key);
 			return c.json({
 				success: true,
 				test: {
@@ -7782,7 +7876,9 @@ function createApiApp(env) {
 					title: String(title).trim(),
 					subject: String(subject).trim(),
 					meta,
-					pdfUrl: cleanUrl
+					pdfUrl: cleanUrl,
+					answerKey: normKey,
+					questionCount: normalizeQuestionCount(updated?.question_count, normKey)
 				}
 			});
 		} catch {
@@ -7891,4 +7987,4 @@ var ALL = async ({ request }) => {
 var page = () => ____route__exports;
 export { page };
 
-//# sourceMappingURL=_.._dBj9W5ds.mjs.map
+//# sourceMappingURL=_.._CRsBwcyF.mjs.map

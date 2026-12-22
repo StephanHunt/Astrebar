@@ -1,5 +1,5 @@
 # ASTREBAR
-Astrebar is an online exam-preparation platform specializing in uniformed service recruitment testing — most notably police entrance examinations.
+Astrebar is an online exam-preparation platform specializing in Armed Forces Academies Preparatory School entrance examinations (CRMA, Naval, Air Force, and Royal Police Cadet).
 
 Positioning
 
@@ -8,11 +8,11 @@ The site addresses a common problem for candidates: uncertainty about what to st
 Core offerings
 
 Mock Test
-Full-length PDF examination papers, organized by subject, designed to replicate real testing conditions
+Full-length PDF examination papers, organized by academy branch, with auto-graded answer sheets and customizable admin answer keys
 Practice
 Topic-based lessons with an integrated focus timer and worked, step-by-step explanations
 Resource
-Syllabus progress tracking, compilations of high-yield formulas and legal provisions, and physical fitness standards
+Syllabus progress tracking, compilations of high-yield math & physics formulas, and Stage 2 physical fitness standards
 Account
 Progress persistence plus profile, security, and theme preferences
 Background and status

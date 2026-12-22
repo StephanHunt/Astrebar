@@ -1219,10 +1219,48 @@ export function createApiApp(env: WorkerEnv) {
 	});
 
 	// --- MOCK TESTS ---
+	const normalizeAnswerKeyInput = (raw: unknown): Record<string, 'A' | 'B' | 'C' | 'D'> => {
+		const mapChoice = (val: unknown): 'A' | 'B' | 'C' | 'D' | null => {
+			const s = String(val ?? '').trim().toUpperCase();
+			if (s === 'A' || s === 'ก' || s === '1') return 'A';
+			if (s === 'B' || s === 'ข' || s === '2') return 'B';
+			if (s === 'C' || s === 'ค' || s === '3') return 'C';
+			if (s === 'D' || s === 'ง' || s === '4') return 'D';
+			return null;
+		};
+		let source: unknown = raw;
+		if (typeof raw === 'string') {
+			const trimmed = raw.trim();
+			if (!trimmed) return {};
+			try {
+				source = JSON.parse(trimmed);
+			} catch {
+				return {};
+			}
+		}
+		if (!source || typeof source !== 'object' || Array.isArray(source)) return {};
+		const out: Record<string, 'A' | 'B' | 'C' | 'D'> = {};
+		for (const [k, v] of Object.entries(source as Record<string, unknown>)) {
+			const qNum = Number(k);
+			const ch = mapChoice(v);
+			if (Number.isInteger(qNum) && qNum >= 1 && qNum <= 200 && ch) {
+				out[String(qNum)] = ch;
+			}
+		}
+		return out;
+	};
+
+	const normalizeQuestionCount = (raw: unknown, keyObj: Record<string, string>): number => {
+		const maxKey = Object.keys(keyObj).reduce((m, k) => Math.max(m, Number(k) || 0), 0);
+		const n = Math.round(Number(raw) || 0);
+		if (n >= 1 && n <= 200) return Math.max(n, maxKey);
+		return maxKey > 0 ? maxKey : 0;
+	};
+
 	app.get('/mock-tests', async (c) => {
 		try {
 			const { results } = await env.DB.prepare(
-				'SELECT id, title, subject, meta_info, pdf_url, pages, size_kb FROM mock_tests ORDER BY id ASC',
+				'SELECT id, title, subject, meta_info, pdf_url, pages, size_kb, answer_key, question_count FROM mock_tests ORDER BY id ASC',
 			).all<{
 				id: number;
 				title: string;
@@ -1231,17 +1269,24 @@ export function createApiApp(env: WorkerEnv) {
 				pdf_url: string;
 				pages: number;
 				size_kb: number;
+				answer_key: string;
+				question_count: number;
 			}>();
-			const list = (results || []).map((r) => ({
-				id: r.id,
-				title: r.title,
-				subject: r.subject,
-				meta: r.meta_info,
-				pdfUrl: r.pdf_url,
-				pages: r.pages,
-				size_kb: r.size_kb,
-			}));
-			c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+			const list = (results || []).map((r) => {
+				const answerKey = normalizeAnswerKeyInput(r.answer_key);
+				return {
+					id: r.id,
+					title: r.title,
+					subject: r.subject,
+					meta: r.meta_info,
+					pdfUrl: r.pdf_url,
+					pages: r.pages,
+					size_kb: r.size_kb,
+					answerKey,
+					questionCount: normalizeQuestionCount(r.question_count, answerKey),
+				};
+			});
+			c.header('Cache-Control', 'no-cache');
 			return c.json(list);
 		} catch (err) {
 			console.error('Error fetching mock tests:', err);
@@ -1251,7 +1296,7 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.post('/mock-tests', async (c) => {
 		try {
-			const { title, subject, meta, pdfUrl, email, discord_id } = await c.req.json();
+			const { title, subject, meta, pdfUrl, answerKey, questionCount, email, discord_id } = await c.req.json();
 			const requester = await findUser(env.DB, email, discord_id);
 			if (!requester || requester.role !== 'admin') {
 				return c.json({ success: false, message: 'Only administrators can add PDF mock tests.' }, 403);
@@ -1260,10 +1305,21 @@ export function createApiApp(env: WorkerEnv) {
 				return c.json({ success: false, message: 'Title and subject are required' }, 400);
 			}
 			const cleanUrl = String(pdfUrl || '').replace(/^\.\//, '/');
+			const normKey = normalizeAnswerKeyInput(answerKey);
+			const normCount = normalizeQuestionCount(questionCount, normKey);
+			const keyJson = Object.keys(normKey).length > 0 ? JSON.stringify(normKey) : '';
 			const res = await env.DB.prepare(
-				'INSERT INTO mock_tests (title, subject, meta_info, pdf_url, uploaded_by) VALUES (?, ?, ?, ?, ?)',
+				'INSERT INTO mock_tests (title, subject, meta_info, pdf_url, answer_key, question_count, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
 			)
-				.bind(String(title).trim(), String(subject).trim(), meta || '150 Questions • 180 Mins', cleanUrl, requester.id)
+				.bind(
+					String(title).trim(),
+					String(subject).trim(),
+					meta || '150 Questions • 180 Mins',
+					cleanUrl,
+					keyJson,
+					normCount,
+					requester.id,
+				)
 				.run();
 			return c.json({
 				success: true,
@@ -1273,6 +1329,8 @@ export function createApiApp(env: WorkerEnv) {
 					subject: String(subject).trim(),
 					meta: meta || '150 Questions • 180 Mins',
 					pdfUrl: cleanUrl,
+					answerKey: normKey,
+					questionCount: normCount,
 				},
 			});
 		} catch {
@@ -1280,9 +1338,36 @@ export function createApiApp(env: WorkerEnv) {
 		}
 	});
 
+	app.put('/mock-tests/answer-key', async (c) => {
+		try {
+			const { id, answerKey, questionCount, email, discord_id } = await c.req.json();
+			const requester = await findUser(env.DB, email, discord_id);
+			if (!requester || requester.role !== 'admin') {
+				return c.json({ success: false, message: 'Only administrators can edit answer keys.' }, 403);
+			}
+			if (!id) {
+				return c.json({ success: false, message: 'Mock test ID is required' }, 400);
+			}
+			const normKey = normalizeAnswerKeyInput(answerKey);
+			const normCount = normalizeQuestionCount(questionCount, normKey);
+			const keyJson = Object.keys(normKey).length > 0 ? JSON.stringify(normKey) : '';
+			await env.DB.prepare('UPDATE mock_tests SET answer_key = ?, question_count = ? WHERE id = ?')
+				.bind(keyJson, normCount, id)
+				.run();
+			return c.json({
+				success: true,
+				id,
+				answerKey: normKey,
+				questionCount: normCount,
+			});
+		} catch {
+			return c.json({ success: false, message: 'Failed to save answer key' }, 500);
+		}
+	});
+
 	app.put('/mock-tests', async (c) => {
 		try {
-			const { id, title, subject, meta, pdfUrl, email, discord_id } = await c.req.json();
+			const { id, title, subject, meta, pdfUrl, answerKey, questionCount, email, discord_id } = await c.req.json();
 			const requester = await findUser(env.DB, email, discord_id);
 			if (!requester || requester.role !== 'admin') {
 				return c.json({ success: false, message: 'Only administrators can edit PDF mock tests.' }, 403);
@@ -1291,14 +1376,57 @@ export function createApiApp(env: WorkerEnv) {
 				return c.json({ success: false, message: 'ID, title, and subject are required' }, 400);
 			}
 			const cleanUrl = String(pdfUrl || '').replace(/^\.\//, '/');
+			if (answerKey !== undefined || questionCount !== undefined) {
+				const existing = await env.DB.prepare('SELECT answer_key, question_count FROM mock_tests WHERE id = ?')
+					.bind(id)
+					.first<{ answer_key: string; question_count: number }>();
+				const normKey =
+					answerKey !== undefined
+						? normalizeAnswerKeyInput(answerKey)
+						: normalizeAnswerKeyInput(existing?.answer_key);
+				const normCount =
+					questionCount !== undefined
+						? normalizeQuestionCount(questionCount, normKey)
+						: normalizeQuestionCount(existing?.question_count, normKey);
+				const keyJson = Object.keys(normKey).length > 0 ? JSON.stringify(normKey) : '';
+				await env.DB.prepare(
+					'UPDATE mock_tests SET title = ?, subject = ?, meta_info = ?, pdf_url = ?, answer_key = ?, question_count = ? WHERE id = ?',
+				)
+					.bind(String(title).trim(), String(subject).trim(), meta || '', cleanUrl, keyJson, normCount, id)
+					.run();
+				return c.json({
+					success: true,
+					test: {
+						id,
+						title: String(title).trim(),
+						subject: String(subject).trim(),
+						meta,
+						pdfUrl: cleanUrl,
+						answerKey: normKey,
+						questionCount: normCount,
+					},
+				});
+			}
 			await env.DB.prepare(
 				'UPDATE mock_tests SET title = ?, subject = ?, meta_info = ?, pdf_url = ? WHERE id = ?',
 			)
 				.bind(String(title).trim(), String(subject).trim(), meta || '', cleanUrl, id)
 				.run();
+			const updated = await env.DB.prepare('SELECT answer_key, question_count FROM mock_tests WHERE id = ?')
+				.bind(id)
+				.first<{ answer_key: string; question_count: number }>();
+			const normKey = normalizeAnswerKeyInput(updated?.answer_key);
 			return c.json({
 				success: true,
-				test: { id, title: String(title).trim(), subject: String(subject).trim(), meta, pdfUrl: cleanUrl },
+				test: {
+					id,
+					title: String(title).trim(),
+					subject: String(subject).trim(),
+					meta,
+					pdfUrl: cleanUrl,
+					answerKey: normKey,
+					questionCount: normalizeQuestionCount(updated?.question_count, normKey),
+				},
 			});
 		} catch {
 			return c.json({ success: false, message: 'Failed to update mock test' }, 500);
