@@ -745,7 +745,7 @@ export default function NavbarAuthIsland() {
 							exit={{ opacity: 0, y: 8, scale: 0.98 }}
 							transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
 						>
-							<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+							<div className="modal-header" style={{ marginBottom: 16 }}>
 								<div className="brand" style={{ pointerEvents: 'none' }}>
 									<BrandSvg width={18} height={26} />
 									<span>Astrebar</span>

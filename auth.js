@@ -416,7 +416,7 @@ function injectAuthModal() {
             </svg>
             <span>Astrebar</span>
           </div>
-          <button class="btn btn-ghost" onclick="closeAuthModal()" style="font-size:16px;">✕</button>
+          <button type="button" class="btn btn-ghost modal-close-btn" onclick="closeAuthModal()" aria-label="Close" style="font-size:16px;">✕</button>
         </div>
 
         <h2 id="authTitle" style="font-size:24px; font-weight:800; letter-spacing:-0.02em; margin-bottom:6px;">
