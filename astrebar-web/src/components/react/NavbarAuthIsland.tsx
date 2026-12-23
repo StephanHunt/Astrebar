@@ -5,13 +5,16 @@ import { MotionProvider } from './MotionPrimitives';
 import { t, type Lang } from '../../lib/i18n';
 import { COUNTRY_CODES, type CountryCode } from '../../lib/country-codes';
 import {
+	applyLanguageFromUser,
 	applyTheme,
+	clearLocalSessionState,
 	computeStreak,
 	emitToast,
 	getActiveLang,
 	getStoredTheme,
 	getStoredUser,
 	getStudyProgress,
+	handleUnauthorizedSession,
 	saveStudyProgress,
 	setAppLanguage,
 	setStoredUser,
@@ -21,7 +24,6 @@ import {
 	type ThemeMode,
 } from '../../lib/store';
 
-const DISCORD_CLIENT_ID = '1573746529884311582';
 const PENDING_2FA_STORAGE_KEY = 'astrebar_pending_2fa_setup';
 const BRANCHES: Array<{ id: Exclude<ServiceBranchKey, ''>; img: string }> = [
 	{ id: 'army', img: '/badges/army.webp' },
@@ -76,8 +78,12 @@ export default function NavbarAuthIsland() {
 	const [authPassword, setAuthPassword] = useState('');
 	const [authName, setAuthName] = useState('');
 	const [authBusy, setAuthBusy] = useState(false);
+	const [authError, setAuthError] = useState('');
+	const [authNoticeKey, setAuthNoticeKey] = useState('');
+	const [showPassword, setShowPassword] = useState(false);
 	const [twoFaChallenge, setTwoFaChallenge] = useState('');
 	const [twoFaCode, setTwoFaCode] = useState('');
+	const [discordReturnTo, setDiscordReturnTo] = useState('');
 	const [forgotStep, setForgotStep] = useState<'send' | 'reset'>('send');
 	const [forgotCode, setForgotCode] = useState('');
 	const [forgotNewPwd, setForgotNewPwd] = useState('');
@@ -99,6 +105,7 @@ export default function NavbarAuthIsland() {
 	const [countryQuery, setCountryQuery] = useState('');
 	const [curPwd, setCurPwd] = useState('');
 	const [newPwd, setNewPwd] = useState('');
+	const [confirmNewPwd, setConfirmNewPwd] = useState('');
 	const [twoFaSetupQr, setTwoFaSetupQr] = useState('');
 	const [twoFaSetupSecret, setTwoFaSetupSecret] = useState('');
 	const [twoFaSetupCode, setTwoFaSetupCode] = useState('');
@@ -157,40 +164,123 @@ export default function NavbarAuthIsland() {
 	const resolveIsDark = (mode: ThemeMode) =>
 		mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
+	const openAuthWithMode = (mode: 'login' | 'register' | '2fa' | 'forgot', noticeKey = '') => {
+		setAuthMode(mode);
+		setAuthError('');
+		setAuthNoticeKey(noticeKey);
+		setShowPassword(false);
+		setAuthPassword('');
+		setTwoFaCode('');
+		setForgotStep('send');
+		setForgotCode('');
+		setForgotNewPwd('');
+		setForgotConfirmPwd('');
+		setForgotChannelHint('');
+		if (mode !== '2fa') {
+			setTwoFaChallenge('');
+			setDiscordReturnTo('');
+		}
+		setAuthOpen(true);
+	};
+
+	const closeAuthModal = () => {
+		setAuthOpen(false);
+		setAuthError('');
+		setAuthNoticeKey('');
+		setShowPassword(false);
+		setAuthPassword('');
+		setTwoFaCode('');
+		setTwoFaChallenge('');
+		setDiscordReturnTo('');
+		setForgotStep('send');
+		setForgotCode('');
+		setForgotNewPwd('');
+		setForgotConfirmPwd('');
+		setForgotChannelHint('');
+	};
+
+	const handleSessionExpired = () => {
+		setAccountOpen(false);
+		setDropdownOpen(false);
+		handleUnauthorizedSession(t('auth.sessionExpired', undefined, getActiveLang()));
+	};
+
 	useEffect(() => {
 		const initialTheme = getStoredTheme();
 		const initialUser = getStoredUser();
+		const initialLang = getActiveLang();
 		setUser(initialUser);
 		if (initialUser?.email) restorePending2fa(initialUser.email);
-		setLang(getActiveLang());
+		setLang(initialLang);
 		setTheme(initialTheme);
 		setIsDarkResolved(resolveIsDark(initialTheme));
 		setProgress(getStudyProgress());
 
 		const params = new URLSearchParams(window.location.search);
+		const oauthError = params.get('error');
 		const code = params.get('code');
-		if (code) {
-			const cleanUrl = `${window.location.origin}${window.location.pathname}`;
-			window.history.replaceState({}, '', cleanUrl);
-			fetch('/api/auth/discord/token', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ code, redirect_uri: `${window.location.origin}/` }),
-			})
+		const oauthState = params.get('state') || '';
+
+		const hydrateSession = () => {
+			fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' })
 				.then((r) => r.json())
 				.then((data: any) => {
-					if (data.success && data.requires_2fa) {
-						setTwoFaChallenge(data.challenge_token);
-						setAuthEmail(data.email || '');
-						setAuthMode('2fa');
-						setAuthOpen(true);
-					} else if (data.success && data.user) {
-						handleSignedInUser(data.user);
-					} else {
-						emitToast(data.message || 'Discord sign-in failed', 'error');
+					if (data?.authenticated && data.user) {
+						setStoredUser(data.user);
+						if (data.user.email) restorePending2fa(data.user.email);
+						fetch('/api/user/progress/get', {
+							method: 'POST',
+							credentials: 'same-origin',
+							headers: { 'Content-Type': 'application/json' },
+						})
+							.then((pr) => (pr.ok ? pr.json() : null))
+							.then((pd: any) => {
+								if (pd?.success && pd.progress) saveStudyProgress(pd.progress, false);
+							})
+							.catch(() => {});
+					} else if (data?.authenticated === false && getStoredUser()) {
+						clearLocalSessionState();
 					}
 				})
-				.catch(() => emitToast('Discord sign-in failed', 'error'));
+				.catch(() => {});
+		};
+
+		if (oauthError) {
+			window.history.replaceState({}, '', `${window.location.origin}${window.location.pathname}`);
+			emitToast(t('auth.discordCancelled', undefined, initialLang), 'info');
+			hydrateSession();
+		} else if (code) {
+			window.history.replaceState({}, '', `${window.location.origin}${window.location.pathname}`);
+			fetch('/api/auth/discord/token', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ code, state: oauthState }),
+			})
+				.then(async (r) => ({ ok: r.ok, data: (await r.json().catch(() => ({}))) as any }))
+				.then(({ ok, data }) => {
+					if (ok && data.success && data.requires_2fa) {
+						setTwoFaChallenge(data.challenge_token);
+						setDiscordReturnTo(data.return_to || '');
+						setAuthEmail(data.email || '');
+						setAuthError('');
+						setAuthNoticeKey('');
+						setTwoFaCode('');
+						setAuthMode('2fa');
+						setAuthOpen(true);
+					} else if (ok && data.success && data.user) {
+						handleSignedInUser(data.user, data.return_to);
+					} else {
+						emitToast(data.message || t('auth.discordFailed', undefined, initialLang), 'error');
+						hydrateSession();
+					}
+				})
+				.catch(() => {
+					emitToast(t('auth.discordFailed', undefined, initialLang), 'error');
+					hydrateSession();
+				});
+		} else {
+			hydrateSession();
 		}
 
 		const onUser = (e: Event) => setUser((e as CustomEvent<PublicUser | null>).detail);
@@ -202,9 +292,8 @@ export default function NavbarAuthIsland() {
 		};
 		const onProgress = (e: Event) => setProgress((e as CustomEvent<StudyProgressState>).detail);
 		const onOpenAuth = (e: Event) => {
-			const reg = Boolean((e as CustomEvent<{ registerMode?: boolean }>).detail?.registerMode);
-			setAuthMode(reg ? 'register' : 'login');
-			setAuthOpen(true);
+			const detail = (e as CustomEvent<{ registerMode?: boolean; noticeKey?: string }>).detail || {};
+			openAuthWithMode(detail.registerMode ? 'register' : 'login', detail.noticeKey || '');
 		};
 		const onOpenAccount = (e: Event) => {
 			const tab = (e as CustomEvent<{ tab?: typeof accountTab }>).detail?.tab || 'personal';
@@ -218,6 +307,30 @@ export default function NavbarAuthIsland() {
 				restorePending2fa(u.email);
 				setAccountTab(tab);
 				setAccountOpen(true);
+			}
+		};
+		const onStorage = (e: StorageEvent) => {
+			if (e.key === 'astrebar_user') {
+				if (!e.newValue) {
+					setUser(null);
+					setAccountOpen(false);
+					setDropdownOpen(false);
+				} else {
+					try {
+						setUser(JSON.parse(e.newValue) as PublicUser);
+					} catch {}
+				}
+			}
+		};
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') {
+				setDropdownOpen(false);
+				setCountryDropdownOpen(false);
+				setAuthOpen((open) => {
+					if (open) setAuthError('');
+					return false;
+				});
+				setAccountOpen(false);
 			}
 		};
 		const onDocClick = (e: MouseEvent) => {
@@ -235,6 +348,8 @@ export default function NavbarAuthIsland() {
 		window.addEventListener('astrebar:progress', onProgress);
 		window.addEventListener('astrebar:open-auth', onOpenAuth);
 		window.addEventListener('astrebar:open-account', onOpenAccount);
+		window.addEventListener('storage', onStorage);
+		document.addEventListener('keydown', onKeyDown);
 		document.addEventListener('click', onDocClick);
 		return () => {
 			window.removeEventListener('astrebar:user', onUser);
@@ -243,6 +358,8 @@ export default function NavbarAuthIsland() {
 			window.removeEventListener('astrebar:progress', onProgress);
 			window.removeEventListener('astrebar:open-auth', onOpenAuth);
 			window.removeEventListener('astrebar:open-account', onOpenAccount);
+			window.removeEventListener('storage', onStorage);
+			document.removeEventListener('keydown', onKeyDown);
 			document.removeEventListener('click', onDocClick);
 		};
 	}, []);
@@ -263,20 +380,33 @@ export default function NavbarAuthIsland() {
 		};
 	}, [authOpen, accountOpen, branchOnboardOpen]);
 
-	const handleSignedInUser = (u: PublicUser) => {
+	const handleSignedInUser = (u: PublicUser, returnTo?: string) => {
+		const activeLang = u.language === 'th' || u.language === 'en' ? u.language : getActiveLang();
 		setStoredUser(u);
-		setAuthOpen(false);
-		emitToast(t('auth.welcomeBack', { name: u.full_name }, lang) || `Welcome, ${u.full_name}`, 'success');
+		if (u.language === 'th' || u.language === 'en') {
+			applyLanguageFromUser(u.language);
+		}
+		if (u.theme === 'light' || u.theme === 'dark' || u.theme === 'system') {
+			applyTheme(u.theme);
+		}
+		closeAuthModal();
+		emitToast(t('notif.signedInMsg', { name: u.full_name || u.email }, activeLang), 'success');
 		fetch('/api/user/progress/get', {
 			method: 'POST',
+			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: u.email, discord_id: u.discord_id }),
 		})
-			.then((r) => r.json())
+			.then((r) => (r.ok ? r.json() : null))
 			.then((d: any) => {
-				if (d.success && d.progress) saveStudyProgress(d.progress, false);
+				if (d?.success && d.progress) saveStudyProgress(d.progress, false);
 			})
 			.catch(() => {});
+
+		const currentPath = `${window.location.pathname}${window.location.search}`;
+		if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') && returnTo !== currentPath) {
+			window.location.assign(returnTo);
+			return;
+		}
 		if (!u.branch_onboarded) {
 			setBranchOnboardChoice(u.service_branch || '');
 			setBranchOnboardOpen(true);
@@ -289,87 +419,175 @@ export default function NavbarAuthIsland() {
 		if (user) {
 			fetch('/api/user/settings', {
 				method: 'POST',
+				credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ email: user.email, theme: next }),
-			}).catch(() => {});
+				body: JSON.stringify({ theme: next }),
+			})
+				.then((r) => {
+					if (r.status === 401) handleSessionExpired();
+				})
+				.catch(() => {});
 		}
 	};
 
 	const toggleLanguage = () => setAppLanguage(lang === 'en' ? 'th' : 'en');
 
-	const startDiscordOAuth = () => {
-		const redirectUri = encodeURIComponent(`${window.location.origin}/`);
-		window.location.href = `https://discord.com/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&response_type=code&redirect_uri=${redirectUri}&scope=identify%20guilds.join`;
+	const startDiscordOAuth = async () => {
+		setAuthBusy(true);
+		setAuthError('');
+		try {
+			const res = await fetch('/api/auth/discord/init', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ return_to: `${window.location.pathname}${window.location.search}` }),
+			});
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (!res.ok || !data.success || !data.authorizeUrl) {
+				const msg =
+					data.code === 'DISCORD_NOT_CONFIGURED'
+						? t('auth.discordNotConfigured', undefined, lang)
+						: data.message || t('auth.discordFailed', undefined, lang);
+				setAuthError(msg);
+				emitToast(msg, 'error');
+				return;
+			}
+			window.location.href = data.authorizeUrl;
+		} catch {
+			const msg = t('auth.networkError', undefined, lang);
+			setAuthError(msg);
+			emitToast(msg, 'error');
+		} finally {
+			setAuthBusy(false);
+		}
+	};
+
+	const handleLogout = async () => {
+		setDropdownOpen(false);
+		setAccountOpen(false);
+		try {
+			await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+		} catch {}
+		clearLocalSessionState();
+		emitToast(t('auth.loggedOut', undefined, lang), 'info');
 	};
 
 	const submitAuth = async (e: React.FormEvent) => {
 		e.preventDefault();
+		setAuthError('');
+		const trimmedEmail = authEmail.trim();
+
+		if (authMode === 'login' || authMode === 'register' || authMode === 'forgot') {
+			if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+				setAuthError(t('auth.invalidEmail', undefined, lang));
+				return;
+			}
+		}
+		if (authMode === 'register' && authPassword.length < 6) {
+			setAuthError(t('auth.pwdTooShort', undefined, lang));
+			return;
+		}
+
 		setAuthBusy(true);
 		try {
 			if (authMode === 'login') {
 				const res = await fetch('/api/auth/login', {
 					method: 'POST',
+					credentials: 'same-origin',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ email: authEmail, password: authPassword }),
+					body: JSON.stringify({ email: trimmedEmail, password: authPassword }),
 				});
-				const data = (await res.json()) as any;
-				if (!res.ok || !data.success) emitToast(data.message || 'Invalid credentials', 'error');
-				else if (data.requires_2fa) {
+				const data = (await res.json().catch(() => ({}))) as any;
+				if (!res.ok || !data.success) {
+					const msg =
+						data.code === 'RATE_LIMITED'
+							? t('auth.rateLimited', { s: data.retry_after || 60 }, lang)
+							: data.message || t('auth.failed', undefined, lang);
+					setAuthError(msg);
+				} else if (data.requires_2fa) {
 					setTwoFaChallenge(data.challenge_token);
+					setDiscordReturnTo('');
+					setTwoFaCode('');
 					setAuthMode('2fa');
-				} else if (data.user) handleSignedInUser(data.user);
+				} else if (data.user) {
+					handleSignedInUser(data.user);
+				}
 			} else if (authMode === 'register') {
 				const res = await fetch('/api/auth/register', {
 					method: 'POST',
+					credentials: 'same-origin',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ fullName: authName, email: authEmail, password: authPassword }),
+					body: JSON.stringify({ fullName: authName.trim(), email: trimmedEmail, password: authPassword }),
 				});
-				const data = (await res.json()) as any;
-				if (!res.ok || !data.success) emitToast(data.message || 'Registration failed', 'error');
-				else if (data.user) handleSignedInUser(data.user);
+				const data = (await res.json().catch(() => ({}))) as any;
+				if (!res.ok || !data.success) {
+					setAuthError(data.message || t('auth.failed', undefined, lang));
+				} else if (data.user) {
+					handleSignedInUser(data.user);
+				}
 			} else if (authMode === '2fa') {
 				const res = await fetch('/api/auth/2fa/verify-login', {
 					method: 'POST',
+					credentials: 'same-origin',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ challenge_token: twoFaChallenge, code: twoFaCode }),
 				});
-				const data = (await res.json()) as any;
-				if (!res.ok || !data.success) emitToast(data.message || 'Invalid 2FA code', 'error');
-				else if (data.user) handleSignedInUser(data.user);
+				const data = (await res.json().catch(() => ({}))) as any;
+				if (!res.ok || !data.success) {
+					setAuthError(data.message || t('auth.twoFaWrongCode', undefined, lang));
+					if (data.code === 'CHALLENGE_EXPIRED') {
+						setTwoFaChallenge('');
+						setTwoFaCode('');
+						setAuthMode('login');
+					}
+				} else if (data.user) {
+					handleSignedInUser(data.user, data.return_to || discordReturnTo);
+				}
 			} else if (authMode === 'forgot') {
 				if (forgotStep === 'send') {
 					const res = await fetch('/api/auth/forgot-password/send', {
 						method: 'POST',
+						credentials: 'same-origin',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ email: authEmail }),
+						body: JSON.stringify({ email: trimmedEmail }),
 					});
-					const data = (await res.json()) as any;
-					if (!res.ok || !data.success) emitToast(data.message || 'Failed to send reset code', 'error');
-					else {
+					const data = (await res.json().catch(() => ({}))) as any;
+					if (!res.ok || !data.success) {
+						setAuthError(data.message || t('auth.forgotSendFail', undefined, lang));
+					} else {
 						setForgotStep('reset');
 						const devHint = data.dev_otp ? ` (Dev OTP: ${data.dev_otp})` : '';
-						setForgotChannelHint(`Ref: ${data.ref_code} • ${data.destination}${devHint}`);
-						emitToast(`Reset code sent (Ref: ${data.ref_code})`, 'success');
+						setForgotChannelHint(
+							`${t('auth.forgotSentInfo', { dest: data.destination, ref: data.ref_code }, lang)}${devHint}`,
+						);
+						emitToast(t('auth.forgotSentInfo', { dest: data.destination, ref: data.ref_code }, lang), 'success');
 					}
 				} else {
+					if (forgotNewPwd.length < 6) {
+						setAuthError(t('toast.pwdShort', undefined, lang));
+						return;
+					}
 					if (forgotNewPwd !== forgotConfirmPwd) {
-						emitToast('Passwords do not match', 'error');
+						setAuthError(t('toast.pwdMismatch', undefined, lang));
 						return;
 					}
 					const res = await fetch('/api/auth/forgot-password/reset', {
 						method: 'POST',
+						credentials: 'same-origin',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ email: authEmail, code: forgotCode, new_password: forgotNewPwd }),
+						body: JSON.stringify({ email: trimmedEmail, code: forgotCode, new_password: forgotNewPwd }),
 					});
-					const data = (await res.json()) as any;
-					if (!res.ok || !data.success) emitToast(data.message || 'Reset failed', 'error');
-					else {
-						emitToast('Password reset successfully', 'success');
-						setAuthMode('login');
-						setForgotStep('send');
+					const data = (await res.json().catch(() => ({}))) as any;
+					if (!res.ok || !data.success) {
+						setAuthError(data.message || t('auth.forgotResetFail', undefined, lang));
+					} else {
+						emitToast(t('auth.forgotSuccess', undefined, lang), 'success');
+						openAuthWithMode('login');
 					}
 				}
 			}
+		} catch {
+			setAuthError(t('auth.networkError', undefined, lang));
 		} finally {
 			setAuthBusy(false);
 		}
@@ -379,7 +597,7 @@ export default function NavbarAuthIsland() {
 		const file = e.target.files?.[0];
 		if (!file) return;
 		if (file.size > 2 * 1024 * 1024) {
-			emitToast('Please choose an image under 2 MB', 'error');
+			emitToast(t('toast.photoTooLarge', undefined, lang), 'error');
 			return;
 		}
 		const reader = new FileReader();
@@ -389,160 +607,230 @@ export default function NavbarAuthIsland() {
 
 	const sendPhoneOtp = async () => {
 		if (!user) return;
-		const fullPhone = formatPhoneWithCountry(profilePhone, selectedCountry);
-		const res = await fetch('/api/user/phone/send-otp', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: user.email, discord_id: user.discord_id, phone_number: fullPhone }),
-		});
-		const data = (await res.json()) as any;
-		if (!res.ok || !data.success) {
-			emitToast(data.message || 'Failed to send OTP', 'error');
-			return;
+		try {
+			const fullPhone = formatPhoneWithCountry(profilePhone, selectedCountry);
+			const res = await fetch('/api/user/phone/send-otp', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ phone_number: fullPhone }),
+			});
+			if (res.status === 401) return handleSessionExpired();
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (!res.ok || !data.success) {
+				emitToast(data.message || t('toast.phoneOtpSendFailed', undefined, lang), 'error');
+				return;
+			}
+			if (data.phone_e164) setProfilePhone(data.phone_e164);
+			setPhoneOtpStep(true);
+			const devHint = data.dev_otp ? ` (Dev OTP: ${data.dev_otp})` : '';
+			setPhoneOtpHint(`Ref: ${data.ref_code} • ${data.destination}${devHint}`);
+			emitToast(`OTP sent via ${data.destination}`, 'success');
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
 		}
-		if (data.phone_e164) setProfilePhone(data.phone_e164);
-		setPhoneOtpStep(true);
-		const devHint = data.dev_otp ? ` (Dev OTP: ${data.dev_otp})` : '';
-		setPhoneOtpHint(`Ref: ${data.ref_code} • ${data.destination}${devHint}`);
-		emitToast(`OTP sent via ${data.destination}`, 'success');
 	};
 
 	const verifyPhoneOtp = async () => {
 		if (!user) return;
-		const fullPhone = formatPhoneWithCountry(profilePhone, selectedCountry);
-		const res = await fetch('/api/user/phone/verify-otp', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				email: user.email,
-				discord_id: user.discord_id,
-				phone_number: fullPhone,
-				code: phoneOtpCode,
-			}),
-		});
-		const data = (await res.json()) as any;
-		if (!res.ok || !data.success) {
-			emitToast(data.message || 'Invalid OTP', 'error');
-			return;
+		try {
+			const fullPhone = formatPhoneWithCountry(profilePhone, selectedCountry);
+			const res = await fetch('/api/user/phone/verify-otp', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ phone_number: fullPhone, code: phoneOtpCode }),
+			});
+			if (res.status === 401) return handleSessionExpired();
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (!res.ok || !data.success) {
+				emitToast(data.message || t('toast.phoneOtpWrong', undefined, lang), 'error');
+				return;
+			}
+			if (data.user) setStoredUser(data.user);
+			setPhoneOtpStep(false);
+			setPhoneOtpCode('');
+			emitToast(t('toast.phoneOtpVerified', undefined, lang), 'success');
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
 		}
-		if (data.user) setStoredUser(data.user);
-		setPhoneOtpStep(false);
-		setPhoneOtpCode('');
-		emitToast('Phone number verified', 'success');
 	};
 
 	const saveProfile = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (!user) return;
-		const phoneChanged = profilePhone.trim() !== (user.phone_number || '').trim();
-		const res = await fetch('/api/user/profile', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				email: user.email,
-				discord_id: user.discord_id,
-				full_name: profileName,
-				avatar_url: profileAvatar,
-				service_branch: profileBranch,
-				branch_onboarded: true,
-				...(phoneChanged && !profilePhone.trim() ? { phone_number: '' } : {}),
-			}),
-		});
-		const data = (await res.json()) as any;
-		if (!res.ok || !data.success) {
-			emitToast(data.message || 'Failed to update profile', 'error');
-			return;
+		try {
+			const phoneChanged = profilePhone.trim() !== (user.phone_number || '').trim();
+			const res = await fetch('/api/user/profile', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					full_name: profileName,
+					avatar_url: profileAvatar,
+					service_branch: profileBranch,
+					branch_onboarded: true,
+					...(phoneChanged && !profilePhone.trim() ? { phone_number: '' } : {}),
+				}),
+			});
+			if (res.status === 401) return handleSessionExpired();
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (!res.ok || !data.success) {
+				emitToast(data.message || 'Failed to update profile', 'error');
+				return;
+			}
+			if (data.user) setStoredUser(data.user);
+			emitToast(t('toast.personalSaved', undefined, lang), 'success');
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
 		}
-		if (data.user) setStoredUser(data.user);
-		emitToast('Profile saved', 'success');
 	};
 
 	const saveBranchOnboarding = async (skip = false) => {
 		if (!user) return;
-		const res = await fetch('/api/user/profile', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				email: user.email,
-				discord_id: user.discord_id,
-				service_branch: skip ? '' : branchOnboardChoice,
-				branch_onboarded: true,
-			}),
-		});
-		const data = (await res.json()) as any;
-		if (data.success && data.user) setStoredUser(data.user);
-		setBranchOnboardOpen(false);
+		try {
+			const res = await fetch('/api/user/profile', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					service_branch: skip ? '' : branchOnboardChoice,
+					branch_onboarded: true,
+				}),
+			});
+			if (res.status === 401) return handleSessionExpired();
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (data.success && data.user) setStoredUser(data.user);
+			setBranchOnboardOpen(false);
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
+		}
 	};
 
 	const changePassword = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (!user) return;
-		const res = await fetch('/api/user/change-password', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: user.email, current_password: curPwd, new_password: newPwd }),
-		});
-		const data = (await res.json()) as any;
-		if (!res.ok || !data.success) emitToast(data.message || 'Failed to change password', 'error');
-		else {
-			setCurPwd('');
-			setNewPwd('');
-			emitToast('Password updated', 'success');
+		if (newPwd.length < 6) {
+			emitToast(t('toast.pwdShort', undefined, lang), 'error');
+			return;
+		}
+		if (newPwd !== confirmNewPwd) {
+			emitToast(t('toast.pwdMismatch', undefined, lang), 'error');
+			return;
+		}
+		try {
+			const res = await fetch('/api/user/change-password', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ current_password: curPwd, new_password: newPwd }),
+			});
+			if (res.status === 401) return handleSessionExpired();
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (!res.ok || !data.success) {
+				emitToast(data.message || t('toast.pwdFailed', undefined, lang), 'error');
+			} else {
+				setCurPwd('');
+				setNewPwd('');
+				setConfirmNewPwd('');
+				setStoredUser({ ...user, has_password: true });
+				emitToast(t('toast.pwdUpdated', undefined, lang), 'success');
+			}
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
+		}
+	};
+
+	const signOutOtherDevices = async () => {
+		if (!user) return;
+		try {
+			const res = await fetch('/api/auth/logout-all', {
+				method: 'POST',
+				credentials: 'same-origin',
+			});
+			if (res.status === 401) return handleSessionExpired();
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (!res.ok || !data.success) {
+				emitToast(data.message || 'Failed to sign out other devices', 'error');
+			} else {
+				emitToast(t('auth.signOutAllDone', undefined, lang), 'success');
+			}
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
 		}
 	};
 
 	const start2faSetup = async () => {
 		if (!user) return;
-		const res = await fetch('/api/user/2fa/setup', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: user.email }),
-		});
-		const data = (await res.json()) as any;
-		if (data.success) {
-			setTwoFaSetupQr(data.qrDataUrl);
-			setTwoFaSetupSecret(data.formattedSecret);
-			try {
-				sessionStorage.setItem(
-					PENDING_2FA_STORAGE_KEY,
-					JSON.stringify({
-						email: user.email.toLowerCase(),
-						qr: data.qrDataUrl,
-						secret: data.formattedSecret,
-						expiresAt: Date.now() + 15 * 60 * 1000,
-					}),
-				);
-			} catch {}
+		try {
+			const res = await fetch('/api/user/2fa/setup', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+			});
+			if (res.status === 401) return handleSessionExpired();
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (data.success) {
+				setTwoFaSetupQr(data.qrDataUrl);
+				setTwoFaSetupSecret(data.formattedSecret);
+				try {
+					sessionStorage.setItem(
+						PENDING_2FA_STORAGE_KEY,
+						JSON.stringify({
+							email: user.email.toLowerCase(),
+							qr: data.qrDataUrl,
+							secret: data.formattedSecret,
+							expiresAt: Date.now() + 15 * 60 * 1000,
+						}),
+					);
+				} catch {}
+			} else {
+				emitToast(data.message || t('toast.twoFaSetupError', undefined, lang), 'error');
+			}
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
 		}
 	};
 
 	const verify2faSetup = async () => {
 		if (!user) return;
-		const res = await fetch('/api/user/2fa/verify-setup', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: user.email, code: twoFaSetupCode }),
-		});
-		const data = (await res.json()) as any;
-		if (!res.ok || !data.success) emitToast(data.message || 'Invalid 2FA code', 'error');
-		else {
-			setStoredUser({ ...user, two_factor_enabled: true });
-			clearPending2fa();
-			emitToast('Two-Factor Authentication enabled', 'success');
+		try {
+			const res = await fetch('/api/user/2fa/verify-setup', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ code: twoFaSetupCode }),
+			});
+			if (res.status === 401) return handleSessionExpired();
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (!res.ok || !data.success) {
+				emitToast(data.message || t('toast.twoFaInvalidCode', undefined, lang), 'error');
+			} else {
+				setStoredUser({ ...user, two_factor_enabled: true });
+				clearPending2fa();
+				emitToast(t('toast.twoFaEnabled', undefined, lang), 'success');
+			}
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
 		}
 	};
 
 	const disable2fa = async () => {
 		if (!user) return;
-		const res = await fetch('/api/user/2fa/disable', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: user.email }),
-		});
-		const data = (await res.json()) as any;
-		if (data.success) {
-			setStoredUser({ ...user, two_factor_enabled: false });
-			emitToast('Two-Factor Authentication disabled', 'info');
+		try {
+			const res = await fetch('/api/user/2fa/disable', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+			});
+			if (res.status === 401) return handleSessionExpired();
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (data.success) {
+				setStoredUser({ ...user, two_factor_enabled: false });
+				emitToast(t('toast.twoFaDisabled', undefined, lang), 'info');
+			}
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
 		}
 	};
 
@@ -606,20 +894,14 @@ export default function NavbarAuthIsland() {
 					<button
 						type="button"
 						className="btn btn-ghost"
-						onClick={() => {
-							setAuthMode('login');
-							setAuthOpen(true);
-						}}
+						onClick={() => openAuthWithMode('login')}
 					>
 						{t('nav.login', undefined, lang)}
 					</button>
 					<button
 						type="button"
 						className="btn btn-primary"
-						onClick={() => {
-							setAuthMode('register');
-							setAuthOpen(true);
-						}}
+						onClick={() => openAuthWithMode('register')}
 					>
 						{t('nav.join', undefined, lang)}
 					</button>
@@ -702,11 +984,7 @@ export default function NavbarAuthIsland() {
 									type="button"
 									className="dropdown-item"
 									style={{ color: 'var(--accent-red)' }}
-									onClick={() => {
-										setStoredUser(null);
-										setDropdownOpen(false);
-										emitToast(t('nav.logout', undefined, lang), 'info');
-									}}
+									onClick={handleLogout}
 								>
 									<svg className="dropdown-icon" viewBox="0 0 24 24" style={{ stroke: 'var(--accent-red)' }}>
 										<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -735,7 +1013,7 @@ export default function NavbarAuthIsland() {
 						exit={{ opacity: 0 }}
 						transition={{ duration: 0.15 }}
 						onClick={(e) => {
-							if (e.target === e.currentTarget) setAuthOpen(false);
+							if (e.target === e.currentTarget) closeAuthModal();
 						}}
 					>
 						<m.div
@@ -750,7 +1028,7 @@ export default function NavbarAuthIsland() {
 									<BrandSvg width={18} height={26} />
 									<span>Astrebar</span>
 								</div>
-								<button type="button" className="btn btn-ghost modal-close-btn" onClick={() => setAuthOpen(false)} aria-label="Close">
+								<button type="button" className="btn btn-ghost modal-close-btn" onClick={closeAuthModal} aria-label="Close">
 									<CloseIcon />
 								</button>
 							</div>
@@ -765,17 +1043,31 @@ export default function NavbarAuthIsland() {
 								{authMode === 'login' && t('auth.signInDesc', undefined, lang)}
 								{authMode === 'register' && t('auth.signUpDesc', undefined, lang)}
 								{authMode === '2fa' && t('auth.twoFaDesc', undefined, lang)}
-								{authMode === 'forgot' && t('auth.forgotDesc', undefined, lang)}
+								{authMode === 'forgot' && (forgotStep === 'reset' ? t('auth.forgotStep2Desc', undefined, lang) : t('auth.forgotDesc', undefined, lang))}
 							</p>
 
-							<form onSubmit={submitAuth}>
+							{authNoticeKey && (authMode === 'login' || authMode === 'register') && (
+								<div className="auth-notice visible">
+									<svg viewBox="0 0 24 24" aria-hidden="true">
+										<rect x="3" y="11" width="18" height="11" rx="2" />
+										<path d="M7 11V7a5 5 0 0 1 10 0v4" />
+									</svg>
+									<span>{t(authNoticeKey, undefined, lang)}</span>
+								</div>
+							)}
+
+							<form onSubmit={submitAuth} noValidate={false}>
 								{authMode === 'register' && (
 									<div className="auth-form-group">
 										<input
 											type="text"
 											className="auth-input"
+											autoComplete="name"
 											value={authName}
-											onChange={(e) => setAuthName(e.target.value)}
+											onChange={(e) => {
+												setAuthName(e.target.value);
+												if (authError) setAuthError('');
+											}}
 											placeholder={t('auth.fullNamePh', undefined, lang)}
 											required
 										/>
@@ -786,8 +1078,12 @@ export default function NavbarAuthIsland() {
 										<input
 											type="email"
 											className="auth-input"
+											autoComplete="email"
 											value={authEmail}
-											onChange={(e) => setAuthEmail(e.target.value)}
+											onChange={(e) => {
+												setAuthEmail(e.target.value);
+												if (authError) setAuthError('');
+											}}
 											placeholder={t('auth.emailPh', undefined, lang)}
 											required
 										/>
@@ -795,15 +1091,41 @@ export default function NavbarAuthIsland() {
 								)}
 								{(authMode === 'login' || authMode === 'register') && (
 									<div className="auth-form-group">
-										<input
-											type="password"
-											className="auth-input"
-											value={authPassword}
-											onChange={(e) => setAuthPassword(e.target.value)}
-											placeholder={t('auth.passwordPh', undefined, lang)}
-											minLength={6}
-											required
-										/>
+										<div className="auth-password-wrap">
+											<input
+												type={showPassword ? 'text' : 'password'}
+												className="auth-input"
+												autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
+												value={authPassword}
+												onChange={(e) => {
+													setAuthPassword(e.target.value);
+													if (authError) setAuthError('');
+												}}
+												placeholder={t('auth.passwordPh', undefined, lang)}
+												minLength={authMode === 'register' ? 6 : undefined}
+												required
+											/>
+											<button
+												type="button"
+												className="auth-password-toggle"
+												onClick={() => setShowPassword((s) => !s)}
+												aria-label={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword', undefined, lang)}
+												title={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword', undefined, lang)}
+											>
+												{showPassword ? (
+													<svg viewBox="0 0 24 24" aria-hidden="true">
+														<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+														<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+														<line x1="1" y1="1" x2="23" y2="23" />
+													</svg>
+												) : (
+													<svg viewBox="0 0 24 24" aria-hidden="true">
+														<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+														<circle cx="12" cy="12" r="3" />
+													</svg>
+												)}
+											</button>
+										</div>
 									</div>
 								)}
 								{authMode === 'login' && (
@@ -811,10 +1133,7 @@ export default function NavbarAuthIsland() {
 										<button
 											type="button"
 											className="auth-link-btn"
-											onClick={() => {
-												setForgotStep('send');
-												setAuthMode('forgot');
-											}}
+											onClick={() => openAuthWithMode('forgot')}
 										>
 											{t('auth.forgotLink', undefined, lang)}
 										</button>
@@ -826,10 +1145,15 @@ export default function NavbarAuthIsland() {
 											type="text"
 											className="auth-input two-fa-login-input"
 											inputMode="numeric"
+											autoComplete="one-time-code"
 											maxLength={6}
 											value={twoFaCode}
-											onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+											onChange={(e) => {
+												setTwoFaCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+												if (authError) setAuthError('');
+											}}
 											placeholder="000000"
+											autoFocus
 											required
 										/>
 									</div>
@@ -842,9 +1166,13 @@ export default function NavbarAuthIsland() {
 												type="text"
 												className="auth-input two-fa-login-input"
 												inputMode="numeric"
+												autoComplete="one-time-code"
 												maxLength={6}
 												value={forgotCode}
-												onChange={(e) => setForgotCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+												onChange={(e) => {
+													setForgotCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+													if (authError) setAuthError('');
+												}}
 												placeholder="000000"
 												required
 											/>
@@ -853,9 +1181,13 @@ export default function NavbarAuthIsland() {
 											<input
 												type="password"
 												className="auth-input"
+												autoComplete="new-password"
 												minLength={6}
 												value={forgotNewPwd}
-												onChange={(e) => setForgotNewPwd(e.target.value)}
+												onChange={(e) => {
+													setForgotNewPwd(e.target.value);
+													if (authError) setAuthError('');
+												}}
 												placeholder={t('auth.forgotNewPwdPh', undefined, lang)}
 												required
 											/>
@@ -864,14 +1196,23 @@ export default function NavbarAuthIsland() {
 											<input
 												type="password"
 												className="auth-input"
+												autoComplete="new-password"
 												minLength={6}
 												value={forgotConfirmPwd}
-												onChange={(e) => setForgotConfirmPwd(e.target.value)}
+												onChange={(e) => {
+													setForgotConfirmPwd(e.target.value);
+													if (authError) setAuthError('');
+												}}
 												placeholder={t('auth.forgotConfirmPwdPh', undefined, lang)}
 												required
 											/>
 										</div>
 									</>
+								)}
+								{authError && (
+									<div className="auth-error-msg visible" role="alert" style={{ marginBottom: 8 }}>
+										{authError}
+									</div>
 								)}
 								<button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: 8 }} disabled={authBusy}>
 									{authBusy
@@ -891,12 +1232,12 @@ export default function NavbarAuthIsland() {
 							{(authMode === 'login' || authMode === 'register') ? (
 								<>
 									<div className="auth-toggle">
-										<span onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>
+										<span onClick={() => openAuthWithMode(authMode === 'login' ? 'register' : 'login', authNoticeKey)}>
 											{authMode === 'login' ? t('auth.noAccount', undefined, lang) : t('auth.haveAccount', undefined, lang)}
 										</span>
 									</div>
 									<div className="auth-divider">{t('auth.or', undefined, lang)}</div>
-									<button type="button" className="btn btn-discord" onClick={startDiscordOAuth}>
+									<button type="button" className="btn btn-discord" onClick={startDiscordOAuth} disabled={authBusy}>
 										<svg viewBox="0 0 127.14 96.36" aria-hidden="true">
 											<path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,45.91,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,45.91,96.12,53,91.08,65.69,84.69,65.69Z" />
 										</svg>
@@ -905,7 +1246,7 @@ export default function NavbarAuthIsland() {
 								</>
 							) : (
 								<div className="auth-toggle" style={{ marginTop: 14 }}>
-									<span onClick={() => setAuthMode('login')}>{t('auth.twoFaBack', undefined, lang)}</span>
+									<span onClick={() => openAuthWithMode('login')}>{t('auth.twoFaBack', undefined, lang)}</span>
 								</div>
 							)}
 						</m.div>
@@ -1168,13 +1509,23 @@ export default function NavbarAuthIsland() {
 											<h3 className="panel-title">{t('acc.securityTitle', undefined, lang)}</h3>
 											<p className="panel-desc">{t('acc.securityDesc', undefined, lang)}</p>
 											<form onSubmit={changePassword} style={{ marginBottom: 20 }}>
-												<div className="form-group">
-													<label>{t('acc.currentPwdLabel', undefined, lang)}</label>
-													<input type="password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} />
-												</div>
+												{user.has_password === false ? (
+													<p className="form-hint" style={{ marginBottom: 10 }}>
+														{t('auth.setPasswordHint', undefined, lang)}
+													</p>
+												) : (
+													<div className="form-group">
+														<label>{t('acc.currentPwdLabel', undefined, lang)}</label>
+														<input type="password" autoComplete="current-password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} required />
+													</div>
+												)}
 												<div className="form-group">
 													<label>{t('acc.newPwdLabel', undefined, lang)}</label>
-													<input type="password" minLength={6} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required />
+													<input type="password" autoComplete="new-password" minLength={6} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required />
+												</div>
+												<div className="form-group">
+													<label>{t('auth.confirmNewPwdLabel', undefined, lang)}</label>
+													<input type="password" autoComplete="new-password" minLength={6} value={confirmNewPwd} onChange={(e) => setConfirmNewPwd(e.target.value)} required />
 												</div>
 												<button type="submit" className="btn btn-primary btn-sm">{t('acc.updatePwdBtn', undefined, lang)}</button>
 											</form>
@@ -1196,6 +1547,12 @@ export default function NavbarAuthIsland() {
 												) : (
 													<button type="button" className="btn btn-primary btn-sm" onClick={start2faSetup}>{t('acc.twoFaSetupBtn', undefined, lang)}</button>
 												)}
+											</div>
+
+											<div className="auth-security-divider-row">
+												<button type="button" className="btn btn-outline btn-sm" onClick={signOutOtherDevices}>
+													{t('auth.signOutAllBtn', undefined, lang)}
+												</button>
 											</div>
 										</div>
 									)}

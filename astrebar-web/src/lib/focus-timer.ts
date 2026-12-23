@@ -139,10 +139,9 @@ export function completeTimerSession(state: FocusTimerState): FocusTimerState {
 	if (user) {
 		fetch('/api/user/focus-session', {
 			method: 'POST',
+			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({
-				email: user.email,
-				discord_id: user.discord_id,
 				lesson_title: title,
 				duration_minutes: mins,
 			}),

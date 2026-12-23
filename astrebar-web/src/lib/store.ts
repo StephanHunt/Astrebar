@@ -11,6 +11,7 @@ export interface PublicUser {
 	avatar_url: string;
 	phone_number: string;
 	phone_verified: boolean;
+	has_password?: boolean;
 	role: string;
 	service_branch: ServiceBranchKey;
 	branch_onboarded: boolean;
@@ -135,6 +136,32 @@ export function applyTheme(mode: ThemeMode): void {
 	window.dispatchEvent(new CustomEvent('astrebar:theme', { detail: mode }));
 }
 
+export function applyLanguageFromUser(lang: Lang): void {
+	if (typeof window === 'undefined') return;
+	localStorage.setItem(LANG_STORAGE_KEY, lang);
+	applyDomI18n(lang);
+	window.dispatchEvent(new CustomEvent('astrebar:lang', { detail: lang }));
+}
+
+export function clearLocalSessionState(): void {
+	if (typeof window === 'undefined') return;
+	localStorage.removeItem(USER_KEY);
+	localStorage.removeItem(PROGRESS_KEY);
+	try {
+		sessionStorage.removeItem('astrebar_pending_2fa_setup');
+	} catch {}
+	window.dispatchEvent(new CustomEvent('astrebar:user', { detail: null }));
+	window.dispatchEvent(new CustomEvent('astrebar:progress', { detail: getDefaultProgress() }));
+}
+
+export function handleUnauthorizedSession(message?: string): void {
+	clearLocalSessionState();
+	if (message) emitToast(message, 'info');
+	if (typeof window !== 'undefined') {
+		window.dispatchEvent(new CustomEvent('astrebar:session-expired'));
+	}
+}
+
 export function setAppLanguage(lang: Lang): void {
 	if (typeof window === 'undefined') return;
 	localStorage.setItem(LANG_STORAGE_KEY, lang);
@@ -146,9 +173,14 @@ export function setAppLanguage(lang: Lang): void {
 		setStoredUser(user);
 		fetch('/api/user/settings', {
 			method: 'POST',
+			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: user.email, language: lang }),
-		}).catch(() => {});
+			body: JSON.stringify({ language: lang }),
+		})
+			.then((r) => {
+				if (r.status === 401) clearLocalSessionState();
+			})
+			.catch(() => {});
 	}
 }
 
@@ -173,13 +205,14 @@ export function saveStudyProgress(next: StudyProgressState, pushServer = true): 
 		if (user) {
 			fetch('/api/user/progress/sync', {
 				method: 'POST',
+				credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					email: user.email,
-					discord_id: user.discord_id,
-					progress: next,
-				}),
-			}).catch(() => {});
+				body: JSON.stringify({ progress: next }),
+			})
+				.then((r) => {
+					if (r.status === 401) clearLocalSessionState();
+				})
+				.catch(() => {});
 		}
 	}
 }
@@ -219,9 +252,9 @@ export function emitToast(message: string, type: ToastMessage['type'] = 'info'):
 	);
 }
 
-export function openAuthModalEvent(registerMode = false): void {
+export function openAuthModalEvent(registerMode = false, noticeKey = ''): void {
 	if (typeof window === 'undefined') return;
-	window.dispatchEvent(new CustomEvent('astrebar:open-auth', { detail: { registerMode } }));
+	window.dispatchEvent(new CustomEvent('astrebar:open-auth', { detail: { registerMode, noticeKey } }));
 }
 
 export function openAccountModalEvent(tab: 'personal' | 'progress' | 'security' | 'settings' = 'personal'): void {

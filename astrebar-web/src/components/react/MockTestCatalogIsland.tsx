@@ -16,6 +16,7 @@ import {
 	getActiveLang,
 	getStoredUser,
 	getStudyProgress,
+	handleUnauthorizedSession,
 	openAuthModalEvent,
 	recordTodayDate,
 	saveStudyProgress,
@@ -261,8 +262,7 @@ export default function MockTestCatalogIsland() {
 
 	const openPdfViewer = (item: MockTestItem) => {
 		if (!user) {
-			openAuthModalEvent(false);
-			emitToast(t('auth.loginRequiredPdf', undefined, lang), 'info');
+			openAuthModalEvent(false, 'auth.loginRequiredPdf');
 			return;
 		}
 		const keyEntries = toNumericKeyMap(item.answerKey);
@@ -283,8 +283,7 @@ export default function MockTestCatalogIsland() {
 
 	const downloadPdf = (item: MockTestItem) => {
 		if (!user) {
-			openAuthModalEvent(false);
-			emitToast(t('auth.loginRequiredPdf', undefined, lang), 'info');
+			openAuthModalEvent(false, 'auth.loginRequiredPdf');
 			return;
 		}
 		const a = document.createElement('a');
@@ -355,6 +354,7 @@ export default function MockTestCatalogIsland() {
 		if (!user) return;
 		const res = await fetch('/api/mock-tests', {
 			method: editTestId ? 'PUT' : 'POST',
+			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({
 				id: editTestId,
@@ -362,10 +362,12 @@ export default function MockTestCatalogIsland() {
 				subject: formSubject,
 				meta: formMeta,
 				pdfUrl: formPdfUrl,
-				email: user.email,
-				discord_id: user.discord_id,
 			}),
 		});
+		if (res.status === 401) {
+			handleUnauthorizedSession(t('auth.sessionExpired', undefined, lang));
+			return;
+		}
 		const data = (await res.json()) as any;
 		if (!res.ok || !data.success) {
 			emitToast(data.message || 'Failed to save mock test', 'error');
@@ -385,9 +387,14 @@ export default function MockTestCatalogIsland() {
 		if (!user || !window.confirm(`Delete "${item.title}"?`)) return;
 		const res = await fetch('/api/mock-tests', {
 			method: 'DELETE',
+			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ id: item.id, email: user.email, discord_id: user.discord_id }),
+			body: JSON.stringify({ id: item.id }),
 		});
+		if (res.status === 401) {
+			handleUnauthorizedSession(t('auth.sessionExpired', undefined, lang));
+			return;
+		}
 		if (res.ok) {
 			setTests((prev) => prev.filter((x) => x.id !== item.id));
 			emitToast(t('mock.deletedToast', { title: item.title }, lang) || 'Mock test deleted', 'success');
@@ -432,15 +439,18 @@ export default function MockTestCatalogIsland() {
 			}
 			const res = await fetch('/api/mock-tests/answer-key', {
 				method: 'PUT',
+				credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
 					id: keyModalTest.id,
 					answerKey: cleanKey,
 					questionCount: keyCount,
-					email: user.email,
-					discord_id: user.discord_id,
 				}),
 			});
+			if (res.status === 401) {
+				handleUnauthorizedSession(t('auth.sessionExpired', undefined, lang));
+				return;
+			}
 			const data = (await res.json()) as any;
 			if (!res.ok || !data.success) {
 				emitToast(data.message || 'Failed to save answer key', 'error');

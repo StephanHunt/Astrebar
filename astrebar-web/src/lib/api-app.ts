@@ -1,12 +1,16 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import QRCode from 'qrcode';
 import {
 	formatSecretKey,
 	generateOtpRef,
+	generateSessionToken,
 	generateSixDigitOtp,
 	generateTotpSecret,
 	hashOtpCode,
 	hashPassword,
+	hashSessionToken,
+	isValidEmail,
 	normalizeE164Phone,
 	randomHex,
 	timingSafeHexEqual,
@@ -133,6 +137,175 @@ function normalizeStudyProgress(raw: unknown): StudyProgress {
 	};
 }
 
+const SESSION_COOKIE = 'astrebar_session';
+const OAUTH_STATE_COOKIE = 'astrebar_oauth_state';
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_TTL_SEC = 30 * 24 * 60 * 60;
+const SESSION_TOUCH_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const LOGIN_LOCK_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_LOCK_DURATION_MS = 5 * 60 * 1000;
+const LOGIN_MAX_FAILS = 8;
+
+let sessionsTableInitialized = false;
+
+async function ensureSessionsTable(db: D1Database): Promise<void> {
+	if (sessionsTableInitialized) return;
+	try {
+		await db
+			.prepare(
+				`CREATE TABLE IF NOT EXISTS user_sessions (
+          token_hash TEXT PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL,
+          last_seen_at INTEGER NOT NULL,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )`,
+			)
+			.run();
+		await db.prepare('CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions (user_id)').run();
+		await db.prepare('CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions (expires_at)').run();
+		sessionsTableInitialized = true;
+	} catch (err) {
+		sessionsTableInitialized = false;
+		throw err;
+	}
+}
+
+function isSecureRequest(reqUrl: string): boolean {
+	try {
+		return new URL(reqUrl).protocol === 'https:';
+	} catch {
+		return false;
+	}
+}
+
+function sanitizeReturnTo(raw: unknown): string {
+	const s = String(raw || '').trim();
+	if (!s || s.length > 300 || !s.startsWith('/') || s.startsWith('//')) return '/';
+	return s;
+}
+
+function setSessionCookie(c: Context, rawToken: string): void {
+	setCookie(c, SESSION_COOKIE, rawToken, {
+		httpOnly: true,
+		sameSite: 'Lax',
+		path: '/',
+		maxAge: SESSION_TTL_SEC,
+		secure: isSecureRequest(c.req.url),
+	});
+}
+
+function clearSessionCookie(c: Context): void {
+	deleteCookie(c, SESSION_COOKIE, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'Lax',
+		secure: isSecureRequest(c.req.url),
+	});
+}
+
+async function createUserSession(c: Context, db: D1Database, userId: number): Promise<string> {
+	await ensureSessionsTable(db);
+	const rawToken = generateSessionToken();
+	const tokenHash = hashSessionToken(rawToken);
+	const now = Date.now();
+	await db
+		.prepare(
+			'INSERT INTO user_sessions (token_hash, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)',
+		)
+		.bind(tokenHash, userId, now, now + SESSION_TTL_MS, now)
+		.run();
+	await db
+		.prepare('DELETE FROM user_sessions WHERE user_id = ? AND expires_at <= ?')
+		.bind(userId, now)
+		.run()
+		.catch(() => {});
+	setSessionCookie(c, rawToken);
+	return tokenHash;
+}
+
+interface SessionContext {
+	user: UserRow;
+	tokenHash: string;
+}
+
+async function getSessionContext(c: Context, db: D1Database): Promise<SessionContext | null> {
+	const rawToken = getCookie(c, SESSION_COOKIE);
+	if (!rawToken || !/^[a-f0-9]{64}$/i.test(rawToken)) {
+		return null;
+	}
+	await ensureSessionsTable(db);
+	const tokenHash = hashSessionToken(rawToken);
+	const row = await db
+		.prepare(
+			`SELECT u.*, s.token_hash AS __token_hash, s.expires_at AS __expires_at, s.last_seen_at AS __last_seen_at
+       FROM user_sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ?
+       LIMIT 1`,
+		)
+		.bind(tokenHash)
+		.first<UserRow & { __token_hash: string; __expires_at: number; __last_seen_at: number }>();
+
+	const now = Date.now();
+	if (!row || row.__expires_at <= now) {
+		if (row) {
+			await db.prepare('DELETE FROM user_sessions WHERE token_hash = ?').bind(tokenHash).run().catch(() => {});
+		}
+		clearSessionCookie(c);
+		return null;
+	}
+
+	if (now - row.__last_seen_at > SESSION_TOUCH_INTERVAL_MS) {
+		await db
+			.prepare('UPDATE user_sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?')
+			.bind(now, now + SESSION_TTL_MS, tokenHash)
+			.run()
+			.catch(() => {});
+		setSessionCookie(c, rawToken);
+	}
+
+	return {
+		user: row,
+		tokenHash: row.__token_hash,
+	};
+}
+
+async function revokeCurrentSession(c: Context, db: D1Database): Promise<void> {
+	const rawToken = getCookie(c, SESSION_COOKIE);
+	if (rawToken && /^[a-f0-9]{64}$/i.test(rawToken)) {
+		await ensureSessionsTable(db);
+		const tokenHash = hashSessionToken(rawToken);
+		await db.prepare('DELETE FROM user_sessions WHERE token_hash = ?').bind(tokenHash).run().catch(() => {});
+	}
+	clearSessionCookie(c);
+}
+
+async function revokeUserSessions(db: D1Database, userId: number, keepTokenHash?: string): Promise<void> {
+	await ensureSessionsTable(db);
+	if (keepTokenHash) {
+		await db
+			.prepare('DELETE FROM user_sessions WHERE user_id = ? AND token_hash != ?')
+			.bind(userId, keepTokenHash)
+			.run();
+	} else {
+		await db.prepare('DELETE FROM user_sessions WHERE user_id = ?').bind(userId).run();
+	}
+}
+
+function unauthorizedResponse(c: Context) {
+	c.header('Cache-Control', 'no-store');
+	return c.json(
+		{ success: false, code: 'UNAUTHORIZED', message: 'Authentication required. Please sign in.' },
+		401,
+	);
+}
+
+function forbiddenResponse(c: Context, message = 'Administrator access required.') {
+	return c.json({ success: false, code: 'FORBIDDEN', message }, 403);
+}
+
 function buildPublicUser(u: UserRow) {
 	let prefs = { examReminders: true, timerChime: true, autoSave: true };
 	try {
@@ -148,6 +321,7 @@ function buildPublicUser(u: UserRow) {
 		avatar_url: u.avatar_url || '',
 		phone_number: u.phone_number || '',
 		phone_verified: Boolean(u.phone_verified && u.phone_number),
+		has_password: Boolean(u.password_hash),
 		role: u.role || 'student',
 		service_branch: normalizeServiceBranch(u.service_branch),
 		branch_onboarded: Boolean(u.branch_onboarded),
@@ -328,6 +502,32 @@ async function loadPracticeLessons(db: D1Database): Promise<PracticeLesson[]> {
 export function createApiApp(env: WorkerEnv) {
 	const app = new Hono().basePath('/api');
 
+	// CSRF Origin guard for mutating API requests
+	app.use('*', async (c, next) => {
+		const method = c.req.method.toUpperCase();
+		if (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') {
+			const originHeader = c.req.header('origin');
+			if (originHeader) {
+				try {
+					const reqOrigin = new URL(c.req.url).origin;
+					const srcOrigin = new URL(originHeader).origin;
+					if (srcOrigin !== reqOrigin) {
+						return c.json(
+							{ success: false, code: 'CSRF_ORIGIN_MISMATCH', message: 'Cross-origin request blocked' },
+							403,
+						);
+					}
+				} catch {
+					return c.json(
+						{ success: false, code: 'CSRF_ORIGIN_MISMATCH', message: 'Cross-origin request blocked' },
+						403,
+					);
+				}
+			}
+		}
+		await next();
+	});
+
 	app.get('/health', async (c) => {
 		let dbConnected = false;
 		try {
@@ -337,20 +537,66 @@ export function createApiApp(env: WorkerEnv) {
 		return c.json({ ok: true, dbConnected, runtime: 'cloudflare-workers', timestamp: Date.now() });
 	});
 
-	// --- AUTH ---
+	// --- AUTH & SESSIONS ---
+	app.get('/auth/session', async (c) => {
+		c.header('Cache-Control', 'no-store');
+		try {
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) {
+				return c.json({ success: true, authenticated: false, user: null });
+			}
+			return c.json({ success: true, authenticated: true, user: buildPublicUser(ctx.user) });
+		} catch (err) {
+			console.error('Session check error:', err);
+			return c.json({ success: true, authenticated: false, user: null });
+		}
+	});
+
+	app.post('/auth/logout', async (c) => {
+		c.header('Cache-Control', 'no-store');
+		try {
+			await revokeCurrentSession(c, env.DB);
+			return c.json({ success: true });
+		} catch (err) {
+			console.error('Logout error:', err);
+			clearSessionCookie(c);
+			return c.json({ success: true });
+		}
+	});
+
+	app.post('/auth/logout-all', async (c) => {
+		c.header('Cache-Control', 'no-store');
+		try {
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			await revokeUserSessions(env.DB, ctx.user.id, ctx.tokenHash);
+			return c.json({ success: true });
+		} catch (err) {
+			console.error('Logout-all error:', err);
+			return c.json({ success: false, message: 'Failed to sign out other devices' }, 500);
+		}
+	});
+
 	app.post('/auth/register', async (c) => {
+		c.header('Cache-Control', 'no-store');
 		try {
 			const { fullName, email, password } = await c.req.json();
 			const cleanEmail = String(email || '').trim().toLowerCase();
-			if (!cleanEmail || !password) {
-				return c.json({ success: false, message: 'Email and password are required' }, 400);
+			if (!isValidEmail(cleanEmail)) {
+				return c.json({ success: false, code: 'INVALID_EMAIL', message: 'Please enter a valid email address' }, 400);
+			}
+			if (typeof password !== 'string' || password.length < 6 || password.length > 128) {
+				return c.json(
+					{ success: false, code: 'INVALID_PASSWORD', message: 'Password must be between 6 and 128 characters' },
+					400,
+				);
 			}
 			const existing = await findUser(env.DB, cleanEmail);
 			if (existing) {
-				return c.json({ success: false, message: 'Email already in use' }, 400);
+				return c.json({ success: false, code: 'EMAIL_EXISTS', message: 'Email already in use' }, 400);
 			}
-			const name = String(fullName || '').trim() || cleanEmail.split('@')[0];
-			const pwHash = hashPassword(String(password));
+			const name = (String(fullName || '').trim() || cleanEmail.split('@')[0]).slice(0, 100);
+			const pwHash = hashPassword(password);
 			const defaultPrefs = JSON.stringify({ examReminders: true, timerChime: true, autoSave: true });
 			const res = await env.DB.prepare(
 				`INSERT INTO users (email, password_hash, full_name, language, theme, preferences)
@@ -361,7 +607,11 @@ export function createApiApp(env: WorkerEnv) {
 			const created = await env.DB.prepare('SELECT * FROM users WHERE id = ?')
 				.bind(res.meta.last_row_id)
 				.first<UserRow>();
-			return c.json({ success: true, user: created ? buildPublicUser(created) : null });
+			if (!created) {
+				return c.json({ success: false, message: 'Server error' }, 500);
+			}
+			await createUserSession(c, env.DB, created.id);
+			return c.json({ success: true, user: buildPublicUser(created) });
 		} catch (err) {
 			console.error('Register error:', err);
 			return c.json({ success: false, message: 'Server error' }, 500);
@@ -369,12 +619,50 @@ export function createApiApp(env: WorkerEnv) {
 	});
 
 	app.post('/auth/login', async (c) => {
+		c.header('Cache-Control', 'no-store');
 		try {
 			const { email, password } = await c.req.json();
-			const user = await findUser(env.DB, String(email || '').trim().toLowerCase());
-			if (!user || !user.password_hash || !verifyPassword(String(password || ''), user.password_hash)) {
-				return c.json({ success: false, message: 'Invalid email or password' }, 401);
+			const cleanEmail = String(email || '').trim().toLowerCase();
+			if (!cleanEmail || typeof password !== 'string' || !password || password.length > 128) {
+				return c.json({ success: false, code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' }, 400);
 			}
+
+			const now = Date.now();
+			const lockKey = `login_lock:${cleanEmail}`;
+			const lockEntry = await getChallenge<{ attempts: number }>(env.DB, lockKey);
+			if (lockEntry && lockEntry.cooldown_until > now) {
+				const waitSec = Math.ceil((lockEntry.cooldown_until - now) / 1000);
+				return c.json(
+					{
+						success: false,
+						code: 'RATE_LIMITED',
+						retry_after: waitSec,
+						message: `Too many failed login attempts. Please wait ${waitSec}s and try again.`,
+					},
+					429,
+				);
+			}
+
+			const user = await findUser(env.DB, cleanEmail);
+			if (!user || !user.password_hash || !verifyPassword(password, user.password_hash)) {
+				const prevAttempts = lockEntry && lockEntry.expires_at > now ? Number(lockEntry.payload?.attempts) || 0 : 0;
+				const nextAttempts = prevAttempts + 1;
+				const cooldownUntil = nextAttempts >= LOGIN_MAX_FAILS ? now + LOGIN_LOCK_DURATION_MS : 0;
+				await putChallenge(
+					env.DB,
+					lockKey,
+					'login_lock',
+					{ attempts: nextAttempts },
+					now + LOGIN_LOCK_WINDOW_MS,
+					cooldownUntil,
+				);
+				return c.json({ success: false, code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' }, 401);
+			}
+
+			if (lockEntry) {
+				await deleteChallenge(env.DB, lockKey);
+			}
+
 			const publicUser = buildPublicUser(user);
 			if (user.two_factor_enabled && user.two_factor_secret) {
 				const challengeToken = randomHex(24);
@@ -382,8 +670,8 @@ export function createApiApp(env: WorkerEnv) {
 					env.DB,
 					`2fa_login:${challengeToken}`,
 					'2fa_login',
-					{ userPayload: publicUser, secret: user.two_factor_secret },
-					Date.now() + 5 * 60 * 1000,
+					{ userId: user.id, secret: user.two_factor_secret, attempts: 0, returnTo: '/' },
+					now + 5 * 60 * 1000,
 				);
 				return c.json({
 					success: true,
@@ -393,6 +681,7 @@ export function createApiApp(env: WorkerEnv) {
 				});
 			}
 			await env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id).run();
+			await createUserSession(c, env.DB, user.id);
 			return c.json({ success: true, user: publicUser });
 		} catch (err) {
 			console.error('Login error:', err);
@@ -401,34 +690,73 @@ export function createApiApp(env: WorkerEnv) {
 	});
 
 	app.post('/auth/2fa/verify-login', async (c) => {
+		c.header('Cache-Control', 'no-store');
 		try {
 			const { challenge_token, code } = await c.req.json();
 			if (!challenge_token || !code) {
 				return c.json({ success: false, message: 'Verification code is required' }, 400);
 			}
-			const key = `2fa_login:${challenge_token}`;
-			const ch = await getChallenge<{ userPayload: ReturnType<typeof buildPublicUser>; secret: string }>(
-				env.DB,
-				key,
-			);
+			const key = `2fa_login:${String(challenge_token)}`;
+			const ch = await getChallenge<{
+				userId?: number;
+				userPayload?: ReturnType<typeof buildPublicUser>;
+				secret: string;
+				attempts?: number;
+				returnTo?: string;
+			}>(env.DB, key);
 			if (!ch || Date.now() > ch.expires_at) {
 				await deleteChallenge(env.DB, key);
-				return c.json({ success: false, message: 'Verification session expired. Please sign in again.' }, 401);
+				return c.json(
+					{ success: false, code: 'CHALLENGE_EXPIRED', message: 'Verification session expired. Please sign in again.' },
+					401,
+				);
 			}
 			if (!verifyTotpCode(ch.payload.secret, code, 1)) {
+				const attempts = (Number(ch.payload.attempts) || 0) + 1;
+				if (attempts >= 5) {
+					await deleteChallenge(env.DB, key);
+					return c.json(
+						{ success: false, code: 'CHALLENGE_EXPIRED', message: 'Too many invalid attempts. Please sign in again.' },
+						401,
+					);
+				}
+				await putChallenge(
+					env.DB,
+					key,
+					'2fa_login',
+					{ ...ch.payload, attempts },
+					ch.expires_at,
+					ch.cooldown_until,
+				);
 				return c.json(
-					{ success: false, message: 'Invalid 6-digit code. Check your authenticator app and try again.' },
+					{
+						success: false,
+						code: 'INVALID_2FA_CODE',
+						remaining_attempts: 5 - attempts,
+						message: 'Invalid 6-digit code. Check your authenticator app and try again.',
+					},
 					401,
 				);
 			}
 			await deleteChallenge(env.DB, key);
-			if (ch.payload.userPayload?.id) {
-				await env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?")
-					.bind(ch.payload.userPayload.id)
-					.run()
-					.catch(() => {});
+			const userId = ch.payload.userId || ch.payload.userPayload?.id;
+			if (!userId) {
+				return c.json({ success: false, code: 'CHALLENGE_EXPIRED', message: 'Invalid verification session.' }, 401);
 			}
-			return c.json({ success: true, user: ch.payload.userPayload });
+			const freshUser = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(userId).first<UserRow>();
+			if (!freshUser) {
+				return c.json({ success: false, message: 'User account not found.' }, 404);
+			}
+			await env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?")
+				.bind(freshUser.id)
+				.run()
+				.catch(() => {});
+			await createUserSession(c, env.DB, freshUser.id);
+			return c.json({
+				success: true,
+				user: buildPublicUser(freshUser),
+				...(ch.payload.returnTo ? { return_to: sanitizeReturnTo(ch.payload.returnTo) } : {}),
+			});
 		} catch (err) {
 			console.error('2FA login verify error:', err);
 			return c.json({ success: false, message: 'Server error verifying 2FA code' }, 500);
@@ -436,83 +764,136 @@ export function createApiApp(env: WorkerEnv) {
 	});
 
 	app.post('/auth/discord', async (c) => {
+		return c.json(
+			{
+				success: false,
+				code: 'ENDPOINT_DISABLED',
+				message: 'Direct Discord profile login is disabled. Use Discord OAuth2.',
+			},
+			410,
+		);
+	});
+
+	app.post('/auth/discord/init', async (c) => {
+		c.header('Cache-Control', 'no-store');
 		try {
-			const { discord_id, email, full_name, avatar_url } = await c.req.json();
-			if (!discord_id && !email) {
-				return c.json({ success: false, message: 'Discord ID or email is required' }, 400);
-			}
-			let user = await findUser(env.DB, email, discord_id);
-			if (user) {
-				await env.DB.prepare(
-					`UPDATE users
-           SET discord_id = COALESCE(?, discord_id),
-               avatar_url = COALESCE(?, avatar_url),
-               full_name = COALESCE(?, full_name),
-               last_login_at = datetime('now')
-           WHERE id = ?`,
-				)
-					.bind(discord_id || null, avatar_url || null, full_name || null, user.id)
-					.run();
-				user = (await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(user.id).first<UserRow>()) || user;
-			} else {
-				const defaultPrefs = JSON.stringify({ examReminders: true, timerChime: true, autoSave: true });
-				const res = await env.DB.prepare(
-					`INSERT INTO users (discord_id, email, full_name, avatar_url, language, theme, preferences)
-           VALUES (?, ?, ?, ?, 'en', 'system', ?)`,
-				)
-					.bind(
-						discord_id || null,
-						String(email || `${discord_id}@discord.gg`).toLowerCase(),
-						full_name || 'Discord Cadet',
-						avatar_url || '',
-						defaultPrefs,
-					)
-					.run();
-				user = await env.DB.prepare('SELECT * FROM users WHERE id = ?')
-					.bind(res.meta.last_row_id)
-					.first<UserRow>();
-			}
-			if (!user) return c.json({ success: false, message: 'Failed to resolve user' }, 500);
-			const publicUser = buildPublicUser(user);
-			if (user.two_factor_enabled && user.two_factor_secret) {
-				const challengeToken = randomHex(24);
-				await putChallenge(
-					env.DB,
-					`2fa_login:${challengeToken}`,
-					'2fa_login',
-					{ userPayload: publicUser, secret: user.two_factor_secret },
-					Date.now() + 5 * 60 * 1000,
+			const clientId = env.DISCORD_CLIENT_ID || '';
+			const clientSecret = env.DISCORD_CLIENT_SECRET || '';
+			if (!clientId || !clientSecret) {
+				return c.json(
+					{
+						success: false,
+						code: 'DISCORD_NOT_CONFIGURED',
+						message: 'Discord sign-in is not configured on this server.',
+					},
+					503,
 				);
-				return c.json({
-					success: true,
-					requires_2fa: true,
-					challenge_token: challengeToken,
-					email: user.email,
-				});
 			}
-			return c.json({ success: true, user: publicUser });
+			let returnTo = '/';
+			try {
+				const body = (await c.req.json()) as { return_to?: unknown };
+				returnTo = sanitizeReturnTo(body?.return_to);
+			} catch {}
+			const origin = new URL(c.req.url).origin;
+			const redirectUri = `${origin}/`;
+			const state = randomHex(24);
+			await putChallenge(
+				env.DB,
+				`oauth_state:${state}`,
+				'oauth_state',
+				{ redirectUri, returnTo },
+				Date.now() + 10 * 60 * 1000,
+			);
+			setCookie(c, OAUTH_STATE_COOKIE, state, {
+				httpOnly: true,
+				sameSite: 'Lax',
+				path: '/',
+				maxAge: 600,
+				secure: isSecureRequest(c.req.url),
+			});
+			const authorizeUrl =
+				`https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(clientId)}` +
+				`&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}` +
+				`&scope=${encodeURIComponent('identify email guilds.join')}` +
+				`&state=${encodeURIComponent(state)}`;
+			return c.json({ success: true, authorizeUrl });
 		} catch (err) {
-			console.error('Discord auth error:', err);
-			return c.json({ success: false, message: 'Server error during Discord authentication' }, 500);
+			console.error('Discord init error:', err);
+			return c.json({ success: false, message: 'Failed to start Discord sign-in' }, 500);
 		}
 	});
 
 	app.post('/auth/discord/token', async (c) => {
+		c.header('Cache-Control', 'no-store');
 		try {
-			const { code, redirect_uri } = await c.req.json();
-			if (!code) return c.json({ success: false, message: 'Authorization code is required' }, 400);
+			const { code, state } = await c.req.json();
+			const stateStr = String(state || '');
+			const cookieState = getCookie(c, OAUTH_STATE_COOKIE) || '';
+			deleteCookie(c, OAUTH_STATE_COOKIE, {
+				path: '/',
+				httpOnly: true,
+				sameSite: 'Lax',
+				secure: isSecureRequest(c.req.url),
+			});
+
+			if (!code || !stateStr || !cookieState || !/^[a-f0-9]{48}$/i.test(stateStr) || !/^[a-f0-9]{48}$/i.test(cookieState)) {
+				return c.json(
+					{
+						success: false,
+						code: 'INVALID_OAUTH_STATE',
+						message: 'Discord sign-in session expired or invalid. Please try again.',
+					},
+					400,
+				);
+			}
+			if (!timingSafeHexEqual(stateStr, cookieState)) {
+				return c.json(
+					{
+						success: false,
+						code: 'INVALID_OAUTH_STATE',
+						message: 'Discord sign-in session expired or invalid. Please try again.',
+					},
+					400,
+				);
+			}
+
+			const stateKey = `oauth_state:${stateStr}`;
+			const stateRecord = await getChallenge<{ redirectUri: string; returnTo: string }>(env.DB, stateKey);
+			await deleteChallenge(env.DB, stateKey);
+			if (!stateRecord || Date.now() > stateRecord.expires_at) {
+				return c.json(
+					{
+						success: false,
+						code: 'INVALID_OAUTH_STATE',
+						message: 'Discord sign-in session expired or invalid. Please try again.',
+					},
+					400,
+				);
+			}
+
 			const clientId = env.DISCORD_CLIENT_ID || '';
 			const clientSecret = env.DISCORD_CLIENT_SECRET || '';
 			if (!clientId || !clientSecret) {
-				return c.json({ success: false, message: 'Discord OAuth2 is not configured on this Worker' }, 500);
+				return c.json(
+					{
+						success: false,
+						code: 'DISCORD_NOT_CONFIGURED',
+						message: 'Discord OAuth2 is not configured on this server.',
+					},
+					503,
+				);
 			}
+
 			const origin = new URL(c.req.url).origin;
+			const redirectUri = stateRecord.payload.redirectUri || `${origin}/`;
+			const returnTo = sanitizeReturnTo(stateRecord.payload.returnTo);
+
 			const tokenParams = new URLSearchParams({
 				client_id: clientId,
 				client_secret: clientSecret,
 				grant_type: 'authorization_code',
 				code: String(code),
-				redirect_uri: redirect_uri || `${origin}/`,
+				redirect_uri: redirectUri,
 			});
 			const tokenRes = await fetch('https://discord.com/api/oauth2/token', {
 				method: 'POST',
@@ -534,6 +915,7 @@ export function createApiApp(env: WorkerEnv) {
 				username: string;
 				global_name?: string;
 				email?: string;
+				verified?: boolean;
 				avatar?: string;
 				discriminator?: string;
 			};
@@ -566,15 +948,29 @@ export function createApiApp(env: WorkerEnv) {
 			const avatarUrl = profile.avatar
 				? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`
 				: `https://cdn.discordapp.com/embed/avatars/${parseInt(profile.discriminator || '0', 10) % 5}.png`;
-			const resolvedEmail = (profile.email || `${profile.username}@discord.gg`).toLowerCase();
-			const displayName = profile.global_name || profile.username;
+			const verifiedEmail =
+				profile.email && profile.verified === true ? profile.email.trim().toLowerCase() : '';
+			const resolvedEmail = verifiedEmail || `${profile.id}@discord.gg`;
+			const displayName = (profile.global_name || profile.username || 'Discord Cadet').trim().slice(0, 100);
 
-			let user = await findUser(env.DB, resolvedEmail, profile.id);
+			// First look up strictly by discord_id; only fall back to verified email
+			let user = await env.DB.prepare('SELECT * FROM users WHERE discord_id = ? LIMIT 1')
+				.bind(profile.id)
+				.first<UserRow>();
+			if (!user && verifiedEmail) {
+				user = await env.DB.prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1')
+					.bind(verifiedEmail)
+					.first<UserRow>();
+			}
+
 			if (user) {
+				const shouldUpdateAvatar = !user.avatar_url || user.avatar_url.startsWith('https://cdn.discordapp.com/');
+				const nextAvatar = shouldUpdateAvatar ? avatarUrl : user.avatar_url;
+				const nextName = user.full_name && user.full_name.trim() ? user.full_name : displayName;
 				await env.DB.prepare(
-					`UPDATE users SET discord_id = ?, avatar_url = COALESCE(?, avatar_url), full_name = COALESCE(?, full_name), last_login_at = datetime('now') WHERE id = ?`,
+					`UPDATE users SET discord_id = ?, avatar_url = ?, full_name = ?, last_login_at = datetime('now') WHERE id = ?`,
 				)
-					.bind(profile.id, avatarUrl, displayName, user.id)
+					.bind(profile.id, nextAvatar, nextName, user.id)
 					.run();
 				user = (await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(user.id).first<UserRow>()) || user;
 			} else {
@@ -597,7 +993,7 @@ export function createApiApp(env: WorkerEnv) {
 					env.DB,
 					`2fa_login:${challengeToken}`,
 					'2fa_login',
-					{ userPayload: publicUser, secret: user.two_factor_secret },
+					{ userId: user.id, secret: user.two_factor_secret, attempts: 0, returnTo },
 					Date.now() + 5 * 60 * 1000,
 				);
 				return c.json({
@@ -605,10 +1001,12 @@ export function createApiApp(env: WorkerEnv) {
 					requires_2fa: true,
 					challenge_token: challengeToken,
 					email: user.email,
+					return_to: returnTo,
 					guild_joined: guildJoined,
 				});
 			}
-			return c.json({ success: true, user: publicUser, guild_joined: guildJoined });
+			await createUserSession(c, env.DB, user.id);
+			return c.json({ success: true, user: publicUser, return_to: returnTo, guild_joined: guildJoined });
 		} catch (err) {
 			console.error('Discord token error:', err);
 			return c.json({ success: false, message: 'Server error during Discord OAuth2' }, 500);
@@ -618,19 +1016,17 @@ export function createApiApp(env: WorkerEnv) {
 	// --- PHONE OTP ---
 	app.post('/user/phone/send-otp', async (c) => {
 		try {
-			const { email, discord_id, phone_number } = await c.req.json();
-			const cleanEmail = String(email || '').trim().toLowerCase();
-			if (!cleanEmail && !discord_id) {
-				return c.json({ success: false, message: 'Email or Discord ID is required' }, 400);
-			}
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			const { phone_number } = await c.req.json();
 			const validation = validateMobilePhone(phone_number);
 			if (!validation.valid) {
 				return c.json({ success: false, code: 'INVALID_PHONE', message: validation.reason }, 400);
 			}
-			const account = await findUser(env.DB, cleanEmail, discord_id);
-			const resolvedEmail = (account?.email || cleanEmail || '').trim().toLowerCase();
-			const resolvedDiscordId = String(account?.discord_id || discord_id || '').trim();
-			const otpKey = `phone:${resolvedEmail || `discord:${resolvedDiscordId}`}`;
+			const account = ctx.user;
+			const resolvedEmail = (account.email || '').trim().toLowerCase();
+			const resolvedDiscordId = String(account.discord_id || '').trim();
+			const otpKey = `phone:uid:${account.id}`;
 
 			const now = Date.now();
 			const existing = await getChallenge<Record<string, unknown>>(env.DB, otpKey);
@@ -732,16 +1128,14 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.post('/user/phone/verify-otp', async (c) => {
 		try {
-			const { email, discord_id, phone_number, code } = await c.req.json();
-			const cleanEmail = String(email || '').trim().toLowerCase();
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			const { phone_number, code } = await c.req.json();
 			const cleanedCode = String(code || '').replace(/\D/g, '');
-			if ((!cleanEmail && !discord_id) || cleanedCode.length !== 6) {
+			if (cleanedCode.length !== 6) {
 				return c.json({ success: false, code: 'INVALID_CODE', message: 'Please enter a valid 6-digit OTP' }, 400);
 			}
-			const existingAcc = await findUser(env.DB, cleanEmail, discord_id);
-			const resolvedEmail = (existingAcc?.email || cleanEmail || '').trim().toLowerCase();
-			const resolvedDiscordId = String(existingAcc?.discord_id || discord_id || '').trim();
-			const otpKey = `phone:${resolvedEmail || `discord:${resolvedDiscordId}`}`;
+			const otpKey = `phone:uid:${ctx.user.id}`;
 
 			const ch = await getChallenge<{
 				salt: string;
@@ -793,12 +1187,10 @@ export function createApiApp(env: WorkerEnv) {
 
 			const verifiedPhone = String(phone_number || '').trim() || ch.payload.displayPhone;
 			await deleteChallenge(env.DB, otpKey);
-			if (existingAcc) {
-				await env.DB.prepare('UPDATE users SET phone_number = ?, phone_verified = 1 WHERE id = ?')
-					.bind(verifiedPhone, existingAcc.id)
-					.run();
-			}
-			const updated = await findUser(env.DB, resolvedEmail, resolvedDiscordId);
+			await env.DB.prepare('UPDATE users SET phone_number = ?, phone_verified = 1 WHERE id = ?')
+				.bind(verifiedPhone, ctx.user.id)
+				.run();
+			const updated = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(ctx.user.id).first<UserRow>();
 			return c.json({
 				success: true,
 				phone_number: verifiedPhone,
@@ -814,14 +1206,10 @@ export function createApiApp(env: WorkerEnv) {
 	// --- USER PROFILE & SETTINGS ---
 	app.post('/user/profile', async (c) => {
 		try {
-			const { email, discord_id, full_name, phone_number, avatar_url, service_branch, branch_onboarded } =
-				await c.req.json();
-			const cleanEmail = String(email || '').trim().toLowerCase();
-			const cleanDiscordId = String(discord_id || '').trim();
-			const existingAccount = await findUser(env.DB, cleanEmail, cleanDiscordId);
-			if (!existingAccount) {
-				return c.json({ success: false, message: 'User not found' }, 404);
-			}
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			const existingAccount = ctx.user;
+			const { full_name, phone_number, avatar_url, service_branch, branch_onboarded } = await c.req.json();
 
 			let nextPhone = existingAccount.phone_number || '';
 			let nextPhoneVerified = existingAccount.phone_verified;
@@ -848,8 +1236,24 @@ export function createApiApp(env: WorkerEnv) {
 				}
 			}
 
-			const nextFullName = full_name !== undefined ? String(full_name).trim() : existingAccount.full_name;
-			const nextAvatar = avatar_url !== undefined ? String(avatar_url) : existingAccount.avatar_url || '';
+			let nextFullName = existingAccount.full_name;
+			if (full_name !== undefined) {
+				const trimmedName = String(full_name).trim();
+				if (!trimmedName || trimmedName.length > 100) {
+					return c.json({ success: false, message: 'Name must be between 1 and 100 characters' }, 400);
+				}
+				nextFullName = trimmedName;
+			}
+
+			let nextAvatar = existingAccount.avatar_url || '';
+			if (avatar_url !== undefined) {
+				const avatarStr = String(avatar_url || '');
+				if (avatarStr.length > 3 * 1024 * 1024) {
+					return c.json({ success: false, message: 'Avatar image is too large (max 2 MB)' }, 400);
+				}
+				nextAvatar = avatarStr;
+			}
+
 			const nextBranch =
 				service_branch !== undefined ? normalizeServiceBranch(service_branch) : existingAccount.service_branch || '';
 			const nextOnboarded =
@@ -879,17 +1283,19 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.post('/user/change-password', async (c) => {
 		try {
-			const { email, current_password, new_password } = await c.req.json();
-			const user = await findUser(env.DB, email);
-			if (!user) return c.json({ success: false, message: 'User not found' }, 404);
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			const user = ctx.user;
+			const { current_password, new_password } = await c.req.json();
 			if (user.password_hash && !verifyPassword(String(current_password || ''), user.password_hash)) {
 				return c.json({ success: false, message: 'Current password is incorrect' }, 400);
 			}
-			if (!new_password || String(new_password).length < 6) {
-				return c.json({ success: false, message: 'New password must be at least 6 characters' }, 400);
+			if (typeof new_password !== 'string' || new_password.length < 6 || new_password.length > 128) {
+				return c.json({ success: false, message: 'New password must be between 6 and 128 characters' }, 400);
 			}
-			const newHash = hashPassword(String(new_password));
+			const newHash = hashPassword(new_password);
 			await env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(newHash, user.id).run();
+			await revokeUserSessions(env.DB, user.id, ctx.tokenHash);
 			return c.json({ success: true, message: 'Password updated successfully' });
 		} catch {
 			return c.json({ success: false, message: 'Server error changing password' }, 500);
@@ -898,16 +1304,16 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.post('/user/2fa/setup', async (c) => {
 		try {
-			const { email } = await c.req.json();
-			const cleanEmail = String(email || '').trim().toLowerCase();
-			if (!cleanEmail) return c.json({ success: false, message: 'Email is required to set up 2FA' }, 400);
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			const user = ctx.user;
 			const secret = generateTotpSecret();
 			const issuer = 'Astrebar';
-			const label = encodeURIComponent(`${issuer}:${cleanEmail}`);
+			const label = encodeURIComponent(`${issuer}:${user.email}`);
 			const otpauthUrl = `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 			await putChallenge(
 				env.DB,
-				`2fa_setup:${cleanEmail}`,
+				`2fa_setup:uid:${user.id}`,
 				'2fa_setup',
 				{ secret },
 				Date.now() + 15 * 60 * 1000,
@@ -935,9 +1341,10 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.post('/user/2fa/verify-setup', async (c) => {
 		try {
-			const { email, code } = await c.req.json();
-			const cleanEmail = String(email || '').trim().toLowerCase();
-			const key = `2fa_setup:${cleanEmail}`;
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			const { code } = await c.req.json();
+			const key = `2fa_setup:uid:${ctx.user.id}`;
 			const ch = await getChallenge<{ secret: string }>(env.DB, key);
 			if (!ch || Date.now() > ch.expires_at) {
 				await deleteChallenge(env.DB, key);
@@ -949,10 +1356,8 @@ export function createApiApp(env: WorkerEnv) {
 					400,
 				);
 			}
-			await env.DB.prepare(
-				'UPDATE users SET two_factor_enabled = 1, two_factor_secret = ? WHERE lower(email) = ?',
-			)
-				.bind(ch.payload.secret, cleanEmail)
+			await env.DB.prepare('UPDATE users SET two_factor_enabled = 1, two_factor_secret = ? WHERE id = ?')
+				.bind(ch.payload.secret, ctx.user.id)
 				.run();
 			await deleteChallenge(env.DB, key);
 			return c.json({ success: true, enabled: true, message: 'Two-Factor Authentication is now active!' });
@@ -961,54 +1366,60 @@ export function createApiApp(env: WorkerEnv) {
 		}
 	});
 
-	const handle2faToggle = async (c: any, forceDisable = false) => {
+	const handle2faDisable = async (c: Context, rejectEnable = false) => {
 		try {
-			const { email, enabled } = await c.req.json();
-			const shouldEnable = forceDisable ? false : Boolean(enabled);
-			const cleanEmail = String(email || '').trim().toLowerCase();
-			if (!shouldEnable) {
-				await env.DB.prepare(
-					'UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL WHERE lower(email) = ?',
-				)
-					.bind(cleanEmail)
-					.run();
-			} else {
-				await env.DB.prepare('UPDATE users SET two_factor_enabled = 1 WHERE lower(email) = ?')
-					.bind(cleanEmail)
-					.run();
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			if (rejectEnable) {
+				const body = (await c.req.json().catch(() => ({}))) as { enabled?: boolean };
+				if (Boolean(body?.enabled)) {
+					return c.json(
+						{
+							success: false,
+							message: 'Use /api/user/2fa/setup and /api/user/2fa/verify-setup to enable 2FA.',
+						},
+						400,
+					);
+				}
 			}
+			await env.DB.prepare('UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL WHERE id = ?')
+				.bind(ctx.user.id)
+				.run();
 			return c.json({
 				success: true,
-				enabled: shouldEnable,
-				message: shouldEnable ? 'Two-Factor Authentication enabled' : 'Two-Factor Authentication disabled',
+				enabled: false,
+				message: 'Two-Factor Authentication disabled',
 			});
 		} catch {
 			return c.json({ success: false, message: 'Server error setting 2FA' }, 500);
 		}
 	};
-	app.post('/user/2fa', (c) => handle2faToggle(c, false));
-	app.post('/user/2fa/disable', (c) => handle2faToggle(c, true));
+	app.post('/user/2fa', (c) => handle2faDisable(c, true));
+	app.post('/user/2fa/disable', (c) => handle2faDisable(c, false));
 
 	app.post('/user/settings', async (c) => {
 		try {
-			const { email, language, theme, preferences } = await c.req.json();
-			const user = await findUser(env.DB, email);
-			if (!user) return c.json({ success: true, message: 'Settings saved', language, theme, preferences });
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			const user = ctx.user;
+			const { language, theme, preferences } = await c.req.json();
+			const validLang = language === 'th' || language === 'en' ? language : null;
+			const validTheme = theme === 'light' || theme === 'dark' || theme === 'system' ? theme : null;
 			let currentPrefs = {};
 			try {
 				if (user.preferences) currentPrefs = JSON.parse(user.preferences);
 			} catch {}
-			const mergedPrefs = { ...currentPrefs, ...(preferences || {}) };
+			const mergedPrefs = { ...currentPrefs, ...(preferences && typeof preferences === 'object' ? preferences : {}) };
 			await env.DB.prepare(
 				'UPDATE users SET language = COALESCE(?, language), theme = COALESCE(?, theme), preferences = ? WHERE id = ?',
 			)
-				.bind(language || null, theme || null, JSON.stringify(mergedPrefs), user.id)
+				.bind(validLang, validTheme, JSON.stringify(mergedPrefs), user.id)
 				.run();
 			return c.json({
 				success: true,
 				message: 'Settings saved',
-				language: language || user.language,
-				theme: theme || user.theme,
+				language: validLang || user.language,
+				theme: validTheme || user.theme,
 				preferences: mergedPrefs,
 			});
 		} catch {
@@ -1017,11 +1428,11 @@ export function createApiApp(env: WorkerEnv) {
 	});
 
 	app.post('/user/me', async (c) => {
+		c.header('Cache-Control', 'no-store');
 		try {
-			const { email, discord_id } = await c.req.json();
-			const account = await findUser(env.DB, email, discord_id);
-			if (!account) return c.json({ success: false, message: 'User not found' }, 404);
-			return c.json({ success: true, user: buildPublicUser(account) });
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			return c.json({ success: true, user: buildPublicUser(ctx.user) });
 		} catch {
 			return c.json({ success: false, message: 'Failed to fetch user' }, 500);
 		}
@@ -1032,7 +1443,7 @@ export function createApiApp(env: WorkerEnv) {
 		try {
 			const { email } = await c.req.json();
 			const cleanEmail = String(email || '').trim().toLowerCase();
-			if (!cleanEmail || !cleanEmail.includes('@')) {
+			if (!isValidEmail(cleanEmail)) {
 				return c.json({ success: false, message: 'Please enter a valid email address' }, 400);
 			}
 			const account = await findUser(env.DB, cleanEmail);
@@ -1060,22 +1471,39 @@ export function createApiApp(env: WorkerEnv) {
 			const otpCode = generateSixDigitOtp();
 			const salt = randomHex(12);
 			const refCode = generateOtpRef();
-			const delivery =
-				account.discord_id && (env.DISCORD_OTP_BOT_TOKEN || env.DISCORD_BOT_TOKEN)
-					? await sendDiscordDm(
-							env,
-							account.discord_id,
-							'Astrebar Password Reset',
-							'Use this verification code to reset your Astrebar password.',
-							otpCode,
-							refCode,
-						)
-					: await sendResendEmail(
+			const hasRealEmail = Boolean(account.email && !account.email.toLowerCase().endsWith('@discord.gg'));
+			let delivery: { channel: string; deliveryMode: string; destination: string };
+			if (account.discord_id && (env.DISCORD_OTP_BOT_TOKEN || env.DISCORD_BOT_TOKEN)) {
+				try {
+					delivery = await sendDiscordDm(
+						env,
+						account.discord_id,
+						'Astrebar Password Reset',
+						'Use this verification code to reset your Astrebar password.',
+						otpCode,
+						refCode,
+					);
+				} catch (err) {
+					const e = err as Error & { code?: string };
+					if (e.code === 'DISCORD_DM_CLOSED' && hasRealEmail) {
+						delivery = await sendResendEmail(
 							env,
 							account.email,
 							`Astrebar Password Reset Code: ${otpCode} (Ref: ${refCode})`,
 							`<p>Your Astrebar password reset code is <strong>${otpCode}</strong> (Ref: ${refCode}). Expires in 5 minutes.</p>`,
 						);
+					} else {
+						throw err;
+					}
+				}
+			} else {
+				delivery = await sendResendEmail(
+					env,
+					account.email,
+					`Astrebar Password Reset Code: ${otpCode} (Ref: ${refCode})`,
+					`<p>Your Astrebar password reset code is <strong>${otpCode}</strong> (Ref: ${refCode}). Expires in 5 minutes.</p>`,
+				);
+			}
 
 			await putChallenge(
 				env.DB,
@@ -1109,8 +1537,8 @@ export function createApiApp(env: WorkerEnv) {
 			if (!cleanEmail || cleanedCode.length !== 6) {
 				return c.json({ success: false, message: 'Email and 6-digit OTP code are required' }, 400);
 			}
-			if (!new_password || String(new_password).length < 6) {
-				return c.json({ success: false, message: 'New password must be at least 6 characters' }, 400);
+			if (typeof new_password !== 'string' || new_password.length < 6 || new_password.length > 128) {
+				return c.json({ success: false, message: 'New password must be between 6 and 128 characters' }, 400);
 			}
 			const otpKey = `reset:${cleanEmail}`;
 			const ch = await getChallenge<{ salt: string; codeHash: string; attempts: number }>(env.DB, otpKey);
@@ -1131,10 +1559,15 @@ export function createApiApp(env: WorkerEnv) {
 				return c.json({ success: false, message: 'Invalid 6-digit verification code' }, 400);
 			}
 			await deleteChallenge(env.DB, otpKey);
-			const newHash = hashPassword(String(new_password));
+			await deleteChallenge(env.DB, `login_lock:${cleanEmail}`);
+			const newHash = hashPassword(new_password);
+			const account = await findUser(env.DB, cleanEmail);
 			await env.DB.prepare('UPDATE users SET password_hash = ? WHERE lower(email) = ?')
 				.bind(newHash, cleanEmail)
 				.run();
+			if (account) {
+				await revokeUserSessions(env.DB, account.id);
+			}
 			return c.json({ success: true, message: 'Password has been reset successfully' });
 		} catch {
 			return c.json({ success: false, message: 'Server error resetting password' }, 500);
@@ -1144,11 +1577,10 @@ export function createApiApp(env: WorkerEnv) {
 	// --- STUDY PROGRESS & FOCUS SESSIONS ---
 	app.post('/user/progress/get', async (c) => {
 		try {
-			const { email, discord_id } = await c.req.json();
-			const account = await findUser(env.DB, email, discord_id);
-			if (!account) return c.json({ success: true, progress: defaultStudyProgress() });
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
 			const row = await env.DB.prepare('SELECT progress_json FROM user_study_progress WHERE user_id = ?')
-				.bind(account.id)
+				.bind(ctx.user.id)
 				.first<{ progress_json: string }>();
 			const parsed = row?.progress_json ? JSON.parse(row.progress_json) : null;
 			return c.json({ success: true, progress: normalizeStudyProgress(parsed) });
@@ -1159,18 +1591,17 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.post('/user/progress/sync', async (c) => {
 		try {
-			const { email, discord_id, progress } = await c.req.json();
-			const account = await findUser(env.DB, email, discord_id);
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			const { progress } = await c.req.json();
 			const normalized = normalizeStudyProgress(progress);
-			if (account) {
-				await env.DB.prepare(
-					`INSERT INTO user_study_progress (user_id, progress_json, updated_at)
-           VALUES (?, ?, datetime('now'))
-           ON CONFLICT(user_id) DO UPDATE SET progress_json = excluded.progress_json, updated_at = datetime('now')`,
-				)
-					.bind(account.id, JSON.stringify(normalized))
-					.run();
-			}
+			await env.DB.prepare(
+				`INSERT INTO user_study_progress (user_id, progress_json, updated_at)
+         VALUES (?, ?, datetime('now'))
+         ON CONFLICT(user_id) DO UPDATE SET progress_json = excluded.progress_json, updated_at = datetime('now')`,
+			)
+				.bind(ctx.user.id, JSON.stringify(normalized))
+				.run();
 			return c.json({ success: true, progress: normalized });
 		} catch {
 			return c.json({ success: false, message: 'Failed to save study progress' }, 500);
@@ -1179,40 +1610,37 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.post('/user/focus-session', async (c) => {
 		try {
-			const { email, discord_id, lesson_title, duration_minutes } = await c.req.json();
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			const { lesson_title, duration_minutes } = await c.req.json();
 			const mins = Math.max(1, Math.min(300, Math.round(Number(duration_minutes) || 25)));
 			const title = String(lesson_title || 'Focus Session').trim().slice(0, 200);
 			const nowIso = new Date().toISOString();
 			const todayStr = nowIso.slice(0, 10);
 			const entry = { id: Date.now(), lessonTitle: title, durationMinutes: mins, completedAt: nowIso };
-			const account = await findUser(env.DB, email, discord_id);
-			let savedProgress: StudyProgress | null = null;
-			if (account) {
-				await env.DB.prepare(
-					'INSERT INTO focus_sessions (user_id, lesson_title, duration_minutes) VALUES (?, ?, ?)',
-				)
-					.bind(account.id, title, mins)
-					.run();
-				const row = await env.DB.prepare('SELECT progress_json FROM user_study_progress WHERE user_id = ?')
-					.bind(account.id)
-					.first<{ progress_json: string }>();
-				const cur = normalizeStudyProgress(row?.progress_json ? JSON.parse(row.progress_json) : null);
-				cur.focusSessions.unshift(entry);
-				cur.focusSessions = cur.focusSessions.slice(0, 200);
-				if (!cur.studyDates.includes(todayStr)) {
-					cur.studyDates.push(todayStr);
-					cur.studyDates.sort();
-				}
-				await env.DB.prepare(
-					`INSERT INTO user_study_progress (user_id, progress_json, updated_at)
-           VALUES (?, ?, datetime('now'))
-           ON CONFLICT(user_id) DO UPDATE SET progress_json = excluded.progress_json, updated_at = datetime('now')`,
-				)
-					.bind(account.id, JSON.stringify(cur))
-					.run();
-				savedProgress = cur;
+			await env.DB.prepare(
+				'INSERT INTO focus_sessions (user_id, lesson_title, duration_minutes) VALUES (?, ?, ?)',
+			)
+				.bind(ctx.user.id, title, mins)
+				.run();
+			const row = await env.DB.prepare('SELECT progress_json FROM user_study_progress WHERE user_id = ?')
+				.bind(ctx.user.id)
+				.first<{ progress_json: string }>();
+			const cur = normalizeStudyProgress(row?.progress_json ? JSON.parse(row.progress_json) : null);
+			cur.focusSessions.unshift(entry);
+			cur.focusSessions = cur.focusSessions.slice(0, 200);
+			if (!cur.studyDates.includes(todayStr)) {
+				cur.studyDates.push(todayStr);
+				cur.studyDates.sort();
 			}
-			return c.json({ success: true, session: entry, progress: savedProgress });
+			await env.DB.prepare(
+				`INSERT INTO user_study_progress (user_id, progress_json, updated_at)
+         VALUES (?, ?, datetime('now'))
+         ON CONFLICT(user_id) DO UPDATE SET progress_json = excluded.progress_json, updated_at = datetime('now')`,
+			)
+				.bind(ctx.user.id, JSON.stringify(cur))
+				.run();
+			return c.json({ success: true, session: entry, progress: cur });
 		} catch {
 			return c.json({ success: false, message: 'Failed to record focus session' }, 500);
 		}
@@ -1296,11 +1724,11 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.post('/mock-tests', async (c) => {
 		try {
-			const { title, subject, meta, pdfUrl, answerKey, questionCount, email, discord_id } = await c.req.json();
-			const requester = await findUser(env.DB, email, discord_id);
-			if (!requester || requester.role !== 'admin') {
-				return c.json({ success: false, message: 'Only administrators can add PDF mock tests.' }, 403);
-			}
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			if (ctx.user.role !== 'admin') return forbiddenResponse(c, 'Only administrators can add PDF mock tests.');
+			const { title, subject, meta, pdfUrl, answerKey, questionCount } = await c.req.json();
+			const requester = ctx.user;
 			if (!title || !subject) {
 				return c.json({ success: false, message: 'Title and subject are required' }, 400);
 			}
@@ -1340,11 +1768,10 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.put('/mock-tests/answer-key', async (c) => {
 		try {
-			const { id, answerKey, questionCount, email, discord_id } = await c.req.json();
-			const requester = await findUser(env.DB, email, discord_id);
-			if (!requester || requester.role !== 'admin') {
-				return c.json({ success: false, message: 'Only administrators can edit answer keys.' }, 403);
-			}
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			if (ctx.user.role !== 'admin') return forbiddenResponse(c, 'Only administrators can edit answer keys.');
+			const { id, answerKey, questionCount } = await c.req.json();
 			if (!id) {
 				return c.json({ success: false, message: 'Mock test ID is required' }, 400);
 			}
@@ -1367,11 +1794,10 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.put('/mock-tests', async (c) => {
 		try {
-			const { id, title, subject, meta, pdfUrl, answerKey, questionCount, email, discord_id } = await c.req.json();
-			const requester = await findUser(env.DB, email, discord_id);
-			if (!requester || requester.role !== 'admin') {
-				return c.json({ success: false, message: 'Only administrators can edit PDF mock tests.' }, 403);
-			}
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			if (ctx.user.role !== 'admin') return forbiddenResponse(c, 'Only administrators can edit PDF mock tests.');
+			const { id, title, subject, meta, pdfUrl, answerKey, questionCount } = await c.req.json();
 			if (!id || !title || !subject) {
 				return c.json({ success: false, message: 'ID, title, and subject are required' }, 400);
 			}
@@ -1435,11 +1861,10 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.delete('/mock-tests', async (c) => {
 		try {
-			const { id, email, discord_id } = await c.req.json();
-			const requester = await findUser(env.DB, email, discord_id);
-			if (!requester || requester.role !== 'admin') {
-				return c.json({ success: false, message: 'Only administrators can delete PDF mock tests.' }, 403);
-			}
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			if (ctx.user.role !== 'admin') return forbiddenResponse(c, 'Only administrators can delete PDF mock tests.');
+			const { id } = await c.req.json();
 			await env.DB.prepare('DELETE FROM mock_tests WHERE id = ?').bind(id).run();
 			return c.json({ success: true });
 		} catch {
@@ -1456,11 +1881,10 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.post('/practice-lessons', async (c) => {
 		try {
-			const { lesson, email, discord_id } = await c.req.json();
-			const requester = await findUser(env.DB, email, discord_id);
-			if (!requester || requester.role !== 'admin') {
-				return c.json({ success: false, message: 'Only administrators can manage practice lessons.' }, 403);
-			}
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			if (ctx.user.role !== 'admin') return forbiddenResponse(c, 'Only administrators can manage practice lessons.');
+			const { lesson } = await c.req.json();
 			if (!lesson?.en?.title || !Array.isArray(lesson.en.questions) || lesson.en.questions.length === 0) {
 				return c.json({ success: false, message: 'Lesson title and at least one question are required' }, 400);
 			}
@@ -1493,11 +1917,10 @@ export function createApiApp(env: WorkerEnv) {
 
 	app.delete('/practice-lessons', async (c) => {
 		try {
-			const { id, email, discord_id } = await c.req.json();
-			const requester = await findUser(env.DB, email, discord_id);
-			if (!requester || requester.role !== 'admin') {
-				return c.json({ success: false, message: 'Only administrators can manage practice lessons.' }, 403);
-			}
+			const ctx = await getSessionContext(c, env.DB);
+			if (!ctx) return unauthorizedResponse(c);
+			if (ctx.user.role !== 'admin') return forbiddenResponse(c, 'Only administrators can manage practice lessons.');
+			const { id } = await c.req.json();
 			const current = await loadPracticeLessons(env.DB);
 			if (current.length <= 1) {
 				return c.json({ success: false, message: 'Cannot delete the last remaining lesson' }, 400);

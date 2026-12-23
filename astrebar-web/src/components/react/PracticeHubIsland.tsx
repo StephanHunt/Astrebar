@@ -17,6 +17,7 @@ import {
 	getActiveLang,
 	getStoredUser,
 	getStudyProgress,
+	handleUnauthorizedSession,
 	recordTodayDate,
 	saveStudyProgress,
 	type PublicUser,
@@ -165,18 +166,29 @@ export default function PracticeHubIsland() {
 			summaryText: lSummary.trim(),
 			questions: [{ q: lQ.trim(), options: lOpts.map((o) => o.trim()), answer: lAns, explanation: lExp.trim() }],
 		};
-		const res = await fetch('/api/practice-lessons', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ lesson: { en: block, th: block }, email: user.email, discord_id: user.discord_id }),
-		});
-		const data = (await res.json()) as any;
-		if (res.ok && data.success && Array.isArray(data.lessons)) {
-			setLessons(data.lessons);
-			setLessonIdx(data.lessons.length - 1);
-			setQIdx(0);
-			setAddOpen(false);
-			emitToast(t('practice.lessonSavedToast', undefined, lang) || 'Practice lesson saved', 'success');
+		try {
+			const res = await fetch('/api/practice-lessons', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ lesson: { en: block, th: block } }),
+			});
+			if (res.status === 401) {
+				handleUnauthorizedSession(t('auth.sessionExpired', undefined, lang));
+				return;
+			}
+			const data = (await res.json().catch(() => ({}))) as any;
+			if (res.ok && data.success && Array.isArray(data.lessons)) {
+				setLessons(data.lessons);
+				setLessonIdx(data.lessons.length - 1);
+				setQIdx(0);
+				setAddOpen(false);
+				emitToast(t('practice.lessonSavedToast', undefined, lang) || 'Practice lesson saved', 'success');
+			} else {
+				emitToast(data.message || 'Failed to save practice lesson', 'error');
+			}
+		} catch {
+			emitToast(t('auth.networkError', undefined, lang), 'error');
 		}
 	};
 

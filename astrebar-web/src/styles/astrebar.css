@@ -1047,6 +1047,38 @@ footer {
 
 .auth-modal-box { max-width: 400px; }
 .auth-form-group { margin-bottom: 8px; }
+.auth-password-wrap { position: relative; }
+.auth-password-wrap input { padding-right: 36px; }
+.auth-password-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.auth-password-toggle:hover { background: var(--hover); color: var(--text); }
+.auth-password-toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.auth-security-divider-row {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 .auth-divider { display: flex; align-items: center; color: var(--text-faint); font-size: 12px; margin: 16px 0; }
 .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .auth-divider::before { margin-right: 10px; }

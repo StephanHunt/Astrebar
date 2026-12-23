@@ -61,6 +61,18 @@ export function randomHex(bytes = 16): string {
 	return crypto.randomBytes(bytes).toString('hex');
 }
 
+export function generateSessionToken(): string {
+	return randomHex(32);
+}
+
+export function hashSessionToken(token: string): string {
+	return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+export function isValidEmail(email: string): boolean {
+	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+}
+
 export function hashPassword(password: string): string {
 	const salt = crypto.randomBytes(16).toString('hex');
 	const hash = crypto.scryptSync(password, salt, 64).toString('hex');
