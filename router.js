@@ -376,7 +376,7 @@
 
   function updateHeaderActiveLink(pathname) {
     const norm = normalizePathname(pathname);
-    document.querySelectorAll("header .nav-link").forEach((link) => {
+    document.querySelectorAll("header .nav-link, .mobile-drawer-link").forEach((link) => {
       try {
         const linkNorm = normalizePathname(new URL(link.getAttribute("href"), window.location.origin).pathname);
         link.classList.toggle("active", !isShowingErrorView && linkNorm === norm);
@@ -404,6 +404,7 @@
 
   function closeOpenOverlays() {
     document.getElementById("userDropdown")?.classList.remove("show");
+    if (typeof window.closeMobileNavDrawer === "function") window.closeMobileNavDrawer();
     if (typeof closeNotificationMenu === "function") closeNotificationMenu();
     if (typeof closeViewerModal === "function" && document.getElementById("viewerModal")?.classList.contains("open")) {
       closeViewerModal();
@@ -432,6 +433,7 @@
       history.pushState({ astrebarUrl: urlObj.href }, "", urlObj.pathname + urlObj.search + urlObj.hash);
     }
     updateHeaderActiveLink("");
+    if (typeof window.renderMobileNavDrawer === "function") window.renderMobileNavDrawer();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 

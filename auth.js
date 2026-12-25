@@ -86,6 +86,7 @@ function updateThemeUI() {
       card.classList.remove("active");
     }
   });
+  if (typeof renderMobileNavDrawer === "function") renderMobileNavDrawer();
 }
 
 initTheme();
@@ -2836,16 +2837,193 @@ function renderAuthNavbar() {
       ${quickNotifHtml}
       ${quickLangBtnHtml}
       ${quickThemeBtnHtml}
-      <button type="button" class="btn btn-ghost" onclick="openAuthModal(false)">${_t("nav.login")}</button>
-      <button type="button" class="btn btn-primary" onclick="openAuthModal(true)">${_t("nav.join")}</button>
+      <button type="button" class="btn btn-ghost nav-login-btn" onclick="openAuthModal(false)">${_t("nav.login")}</button>
+      <button type="button" class="btn btn-primary nav-join-btn" onclick="openAuthModal(true)">${_t("nav.join")}</button>
     `;
   }
 
   if (typeof renderNotificationMenu === "function") {
     renderNotificationMenu();
   }
+  if (typeof renderMobileNavDrawer === "function") {
+    renderMobileNavDrawer();
+  }
   document.documentElement.classList.remove("nav-pending");
 }
+
+function escapeDrawerHtml(val) {
+  return String(val ?? "").replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
+function normalizeDrawerPath(pathname) {
+  if (!pathname || pathname === "/") return "/index.html";
+  return pathname.replace(/\/+$/, "").toLowerCase() || "/index.html";
+}
+
+function injectMobileNavDrawer() {
+  if (document.getElementById("mobileNavDrawer") || !document.body) return;
+  const backdrop = document.createElement("div");
+  backdrop.id = "mobileNavBackdrop";
+  backdrop.className = "mobile-drawer-backdrop";
+  backdrop.setAttribute("aria-hidden", "true");
+  backdrop.addEventListener("click", closeMobileNavDrawer);
+
+  const drawer = document.createElement("aside");
+  drawer.id = "mobileNavDrawer";
+  drawer.className = "mobile-drawer mobile-drawer-vanilla";
+  drawer.setAttribute("role", "dialog");
+  drawer.setAttribute("aria-modal", "true");
+  drawer.setAttribute("aria-hidden", "true");
+
+  document.body.appendChild(backdrop);
+  document.body.appendChild(drawer);
+
+  const mqDesktop = window.matchMedia("(min-width: 769px)");
+  const onDesktopChange = (e) => {
+    if (e.matches) closeMobileNavDrawer();
+  };
+  if (mqDesktop.addEventListener) mqDesktop.addEventListener("change", onDesktopChange);
+  else if (mqDesktop.addListener) mqDesktop.addListener(onDesktopChange);
+}
+
+function renderMobileNavDrawer() {
+  injectMobileNavDrawer();
+  const drawer = document.getElementById("mobileNavDrawer");
+  if (!drawer) return;
+
+  const _t = (k, v) => (typeof t === "function" ? t(k, v) : k);
+  const isErrorPage = document.body?.getAttribute("data-error-page") === "true";
+  const currentNorm = normalizeDrawerPath(window.location.pathname);
+  const currentLang = typeof getCurrentLanguage === "function" ? getCurrentLanguage() : "en";
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const user = getCurrentUser();
+
+  const menuBtn = document.getElementById("mobileMenuBtn");
+  if (menuBtn) menuBtn.setAttribute("aria-label", _t("nav.openMenu"));
+  drawer.setAttribute("aria-label", _t("nav.menu"));
+
+  const items = [
+    { href: "/index.html", norm: "/index.html", label: _t("nav.home") },
+    { href: "/mock-test.html", norm: "/mock-test.html", label: _t("nav.mock") },
+    { href: "/practice.html", norm: "/practice.html", label: _t("nav.practice") },
+    { href: "/resource.html", norm: "/resource.html", label: _t("nav.resource") },
+    { href: "/about.html", norm: "/about.html", label: _t("nav.about") },
+  ];
+
+  const navHtml = items.map((item) => {
+    const isActive = !isErrorPage && currentNorm === item.norm;
+    return `<a href="${item.href}" class="mobile-drawer-link${isActive ? " active" : ""}"${isActive ? ' aria-current="page"' : ""} onclick="closeMobileNavDrawer()">${escapeDrawerHtml(item.label)}</a>`;
+  }).join("");
+
+  const themeIcon = isDark
+    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`
+    : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+  const brandMark = `<svg width="15" height="22" viewBox="0 0 336 498" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="0" y="0" width="72" height="291" rx="23" fill="currentColor"/><path d="M 124 0 L 143 0 L 144 1 L 146 1 L 150 4 L 151 4 L 156 9 L 158 13 L 158 15 L 159 16 L 159 20 L 160 21 L 160 159 L 155 167 L 155 169 L 146 186 L 146 188 L 140 199 L 140 201 L 134 212 L 134 214 L 125 231 L 125 233 L 119 244 L 119 246 L 109 266 L 104 272 L 104 273 L 95 282 L 93 282 L 91 280 L 89 276 L 89 274 L 88 273 L 88 17 L 89 16 L 89 14 L 91 10 L 98 3 L 104 0 L 124 0 Z" fill="currentColor"/><path d="M 211 0 L 231 0 L 237 3 L 244 10 L 246 14 L 246 16 L 247 17 L 247 273 L 246 274 L 246 276 L 244 280 L 242 282 L 240 282 L 231 273 L 231 272 L 226 266 L 216 246 L 216 244 L 210 233 L 210 231 L 201 214 L 201 212 L 195 201 L 195 199 L 189 188 L 189 186 L 180 169 L 180 167 L 175 159 L 175 21 L 176 20 L 176 16 L 177 15 L 177 13 L 179 9 L 184 4 L 185 4 L 189 1 L 191 1 L 192 0 L 211 0 Z" fill="currentColor"/><rect x="263" y="0" width="72" height="291" rx="23" fill="currentColor"/><path d="M 167 193 L 170 193 L 174 195 L 176 197 L 181 207 L 181 209 L 190 226 L 190 228 L 195 237 L 195 239 L 203 254 L 203 256 L 214 278 L 225 291 L 226 291 L 231 296 L 232 296 L 237 300 L 247 305 L 249 305 L 266 314 L 268 314 L 279 320 L 281 320 L 292 326 L 294 326 L 311 335 L 313 335 L 315 337 L 316 337 L 319 341 L 319 349 L 315 354 L 303 360 L 301 360 L 284 369 L 282 369 L 271 375 L 269 375 L 256 382 L 254 382 L 236 391 L 234 393 L 230 395 L 217 408 L 217 409 L 213 414 L 206 428 L 206 430 L 197 447 L 197 449 L 192 458 L 192 460 L 184 475 L 184 477 L 176 493 L 171 497 L 164 497 L 159 494 L 153 482 L 153 480 L 144 463 L 144 461 L 139 452 L 139 450 L 131 435 L 131 433 L 121 413 L 116 407 L 116 406 L 107 397 L 106 397 L 102 393 L 99 392 L 97 390 L 89 386 L 87 386 L 70 377 L 68 377 L 40 363 L 38 363 L 25 356 L 21 355 L 19 353 L 18 353 L 15 347 L 15 343 L 16 342 L 16 340 L 20 336 L 28 332 L 30 332 L 58 318 L 60 318 L 75 310 L 77 310 L 90 303 L 92 303 L 96 301 L 98 299 L 101 298 L 104 295 L 105 295 L 117 283 L 117 282 L 120 279 L 121 276 L 123 274 L 125 270 L 125 268 L 134 251 L 134 249 L 140 238 L 140 236 L 156 204 L 156 202 L 158 198 L 162 194 L 167 193 Z" fill="currentColor"/></svg>`;
+
+  let footerHtml = "";
+  if (!isErrorPage) {
+    if (user) {
+      const initial = escapeDrawerHtml((user.full_name || user.email || "U").charAt(0).toUpperCase());
+      const safeName = escapeDrawerHtml(user.full_name || user.email || "");
+      const safeEmail = escapeDrawerHtml(user.email || "");
+      const avatarHtml = user.avatar_url
+        ? `<img src="${escapeDrawerHtml(user.avatar_url)}" alt="${safeName}" class="user-avatar mobile-drawer-avatar" referrerpolicy="no-referrer">`
+        : `<div class="user-avatar-fallback mobile-drawer-avatar">${initial}</div>`;
+      const adminBadge = isAdminUser(user) ? `<span class="badge badge-admin">${_t("nav.adminBadge")}</span>` : "";
+      const branchBadge = getUserBranchBadgeMarkup(user);
+      footerHtml = `
+        <div class="mobile-drawer-footer">
+          <div class="mobile-drawer-user">
+            ${avatarHtml}
+            <div class="mobile-drawer-user-meta">
+              <div class="mobile-drawer-user-name">${safeName}</div>
+              <div class="mobile-drawer-user-email">${safeEmail}</div>
+              ${(adminBadge || branchBadge) ? `<div class="dropdown-user-badges">${adminBadge}${branchBadge}</div>` : ""}
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline mobile-drawer-cta" onclick="closeMobileNavDrawer(); openSettingsModal('personal');">${escapeDrawerHtml(_t("nav.account"))}</button>
+          <button type="button" class="btn btn-danger mobile-drawer-cta" onclick="closeMobileNavDrawer(); signOutUser();">${escapeDrawerHtml(_t("nav.logout"))}</button>
+        </div>
+      `;
+    } else {
+      footerHtml = `
+        <div class="mobile-drawer-footer">
+          <button type="button" class="btn btn-outline mobile-drawer-cta" onclick="closeMobileNavDrawer(); openAuthModal(false);">${escapeDrawerHtml(_t("nav.login"))}</button>
+          <button type="button" class="btn btn-primary mobile-drawer-cta" onclick="closeMobileNavDrawer(); openAuthModal(true);">${escapeDrawerHtml(_t("nav.join"))}</button>
+        </div>
+      `;
+    }
+  }
+
+  drawer.innerHTML = `
+    <div class="mobile-drawer-header">
+      <a href="/index.html" class="mobile-drawer-brand" onclick="closeMobileNavDrawer()">
+        ${brandMark}
+        <span>${escapeDrawerHtml(_t("nav.menu"))}</span>
+      </a>
+      <button type="button" class="mobile-drawer-close" onclick="closeMobileNavDrawer()" aria-label="${escapeDrawerHtml(_t("nav.closeMenu"))}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <nav class="mobile-drawer-nav" aria-label="${escapeDrawerHtml(_t("nav.menu"))}">${navHtml}</nav>
+    <div class="mobile-drawer-prefs">
+      <button type="button" class="mobile-drawer-pref-btn" onclick="toggleQuickLanguage()" title="${escapeDrawerHtml(currentLang === "th" ? _t("lang.switchToEn") : _t("lang.switchToTh"))}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span>${currentLang === "th" ? "ไทย (TH)" : "EN / ไทย"}</span>
+      </button>
+      <button type="button" class="mobile-drawer-pref-btn" onclick="toggleQuickTheme()" title="${escapeDrawerHtml(isDark ? _t("theme.toLight") : _t("theme.toDark"))}">
+        ${themeIcon}
+        <span>${escapeDrawerHtml(_t(isDark ? "nav.themeLight" : "nav.themeDark"))}</span>
+      </button>
+    </div>
+    ${footerHtml}
+  `;
+}
+
+function openMobileNavDrawer() {
+  renderMobileNavDrawer();
+  const backdrop = document.getElementById("mobileNavBackdrop");
+  const drawer = document.getElementById("mobileNavDrawer");
+  const btn = document.getElementById("mobileMenuBtn");
+  if (!drawer || !backdrop) return;
+  backdrop.classList.add("open");
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
+  if (btn) btn.setAttribute("aria-expanded", "true");
+  document.documentElement.classList.add("drawer-open");
+  document.body.classList.add("drawer-open");
+}
+
+function closeMobileNavDrawer() {
+  const backdrop = document.getElementById("mobileNavBackdrop");
+  const drawer = document.getElementById("mobileNavDrawer");
+  const btn = document.getElementById("mobileMenuBtn");
+  if (backdrop) backdrop.classList.remove("open");
+  if (drawer) {
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+  }
+  if (btn) btn.setAttribute("aria-expanded", "false");
+  document.documentElement.classList.remove("drawer-open");
+  document.body.classList.remove("drawer-open");
+}
+
+function toggleMobileNavDrawer() {
+  const drawer = document.getElementById("mobileNavDrawer");
+  if (drawer && drawer.classList.contains("open")) {
+    closeMobileNavDrawer();
+  } else {
+    openMobileNavDrawer();
+  }
+}
+
+window.renderMobileNavDrawer = renderMobileNavDrawer;
+window.openMobileNavDrawer = openMobileNavDrawer;
+window.closeMobileNavDrawer = closeMobileNavDrawer;
+window.toggleMobileNavDrawer = toggleMobileNavDrawer;
 
 function toggleUserDropdown(e) {
   if (e) e.stopPropagation();
@@ -2874,6 +3052,11 @@ document.addEventListener("click", (e) => {
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    const mobileDrawer = document.getElementById("mobileNavDrawer");
+    if (mobileDrawer && mobileDrawer.classList.contains("open")) {
+      closeMobileNavDrawer();
+      return;
+    }
     const countryDropdown = document.getElementById("phoneCountryDropdown");
     if (countryDropdown && countryDropdown.classList.contains("open")) {
       closeCountryDropdown();

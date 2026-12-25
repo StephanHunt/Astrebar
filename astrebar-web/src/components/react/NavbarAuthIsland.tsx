@@ -893,14 +893,14 @@ export default function NavbarAuthIsland() {
 				<>
 					<button
 						type="button"
-						className="btn btn-ghost"
+						className="btn btn-ghost nav-login-btn"
 						onClick={() => openAuthWithMode('login')}
 					>
 						{t('nav.login', undefined, lang)}
 					</button>
 					<button
 						type="button"
-						className="btn btn-primary"
+						className="btn btn-primary nav-join-btn"
 						onClick={() => openAuthWithMode('register')}
 					>
 						{t('nav.join', undefined, lang)}

@@ -2,6 +2,7 @@
 import { ClientRouter } from 'astro:transitions';
 import BrandMark from '../components/BrandMark.astro';
 import NavbarAuthIsland from '../components/react/NavbarAuthIsland';
+import MobileNavDrawerIsland from '../components/react/MobileNavDrawerIsland';
 import ToastProvider from '../components/react/ToastProvider';
 import FloatingTimerIsland from '../components/react/FloatingTimerIsland';
 import '../styles/astrebar.css';
@@ -78,6 +79,20 @@ const {
 		<header>
 			<div class="nav-container">
 				<div class="nav-left">
+					<button
+						type="button"
+						class="mobile-menu-btn"
+						id="mobileMenuBtn"
+						aria-label="Open menu"
+						aria-expanded="false"
+						aria-controls="mobileNavDrawer"
+					>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<line x1="4" y1="7" x2="20" y2="7" />
+							<line x1="4" y1="12" x2="20" y2="12" />
+							<line x1="4" y1="17" x2="20" y2="17" />
+						</svg>
+					</button>
 					<a href="/" class="brand">
 						<BrandMark width={18} height={26} />
 						<span>Astrebar</span>
@@ -133,6 +148,7 @@ const {
 			<div data-i18n="footer.copy">© 2026 Astrebar · Uniformed service exam preparation</div>
 		</footer>
 
+		<MobileNavDrawerIsland client:load transition:persist="mobile-nav" />
 		<FloatingTimerIsland client:load transition:persist="floating-timer" />
 		<ToastProvider client:idle transition:persist="toast-provider" />
 
@@ -141,8 +157,20 @@ const {
 			function syncDomI18n() {
 				applyDomI18n(getLang());
 			}
+			function bindMobileMenuBtn() {
+				const btn = document.getElementById('mobileMenuBtn');
+				if (!btn || btn.dataset.bound === '1') return;
+				btn.dataset.bound = '1';
+				btn.addEventListener('click', () => {
+					window.dispatchEvent(new CustomEvent('astrebar:toggle-mobile-nav'));
+				});
+			}
 			syncDomI18n();
-			document.addEventListener('astro:page-load', syncDomI18n);
+			bindMobileMenuBtn();
+			document.addEventListener('astro:page-load', () => {
+				syncDomI18n();
+				bindMobileMenuBtn();
+			});
 		</script>
 	</body>
 </html>
