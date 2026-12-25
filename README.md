@@ -26,7 +26,7 @@ The structure follows a sensible three-stage model — diagnose through mock exa
 
 A few caveats: the page provides no information on question volume, exam-year coverage, or the specific jurisdictions or agencies targeted, and no pricing or access model is disclosed. Anyone considering it for serious preparation would want to sample a mock paper first to judge whether the question quality and currency match the actual examination format.
 
-<a href="https://astrebar.febre.workers.dev/">
+<a href="https://astrebar.febrix.workers.dev/">
   <img src="https://github.com/user-attachments/assets/046f5283-88a4-447a-9650-def5b81ff544" alt="" width="150">
 </a>
 
