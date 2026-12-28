@@ -1,0 +1,16 @@
+{
+  "models": {},
+  "_examples": {
+    "army-ceremonial": {
+      "url": "/models/uniforms/army-ceremonial.glb",
+      "credit": "CRMA Royal Guard Full Dress Scan",
+      "height": 1.78,
+      "capNode": "Cap",
+      "anchors": {
+        "nameplate": { "position": [-0.096, 1.292, 0.145], "rotation": [0, 0.22, 0] },
+        "rankLeft": { "position": [0.175, 1.454, 0.0], "rotation": [0, 0, -0.17] },
+        "rankRight": { "position": [-0.175, 1.454, 0.0], "rotation": [0, 0, 0.17] }
+      }
+    }
+  }
+}

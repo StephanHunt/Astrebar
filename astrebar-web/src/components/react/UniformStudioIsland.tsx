@@ -11,6 +11,7 @@ import {
 	type MannequinFinishId,
 	type UniformBranchId,
 	type UniformConfig,
+	type UniformModelStatus,
 	type UniformStyleId,
 } from '../../lib/uniform-presets';
 import type { UniformStudioEngine } from '../../lib/uniform-scene';
@@ -36,6 +37,7 @@ export default function UniformStudioIsland() {
 	const [isDark, setIsDark] = useState(false);
 	const [webglError, setWebglError] = useState(false);
 	const [customModelActive, setCustomModelActive] = useState(false);
+	const [modelStatus, setModelStatus] = useState<UniformModelStatus>({ state: 'mannequin' });
 	const [activeHotspotId, setActiveHotspotId] = useState<string | null>(null);
 	const [config, setConfig] = useState<UniformConfig>({
 		branch: 'prep',
@@ -137,6 +139,13 @@ export default function UniformStudioIsland() {
 							setCustomModelActive(active);
 							if (active) setActiveHotspotId(null);
 						},
+						onModelStatus: (st) => {
+							setModelStatus(st);
+							if (st.state === 'ready') setActiveHotspotId(null);
+							if (st.state === 'error') {
+								emitToast(t('uniform.modelFallbackError', undefined, getActiveLang()), 'error');
+							}
+						},
 					},
 				);
 				engineRef.current = engine;
@@ -230,6 +239,9 @@ export default function UniformStudioIsland() {
 
 	const activeBranch = UNIFORM_BRANCHES[config.branch];
 	const activeHotspot = UNIFORM_HOTSPOTS.find((h) => h.id === activeHotspotId) || null;
+	const manifestReady = !customModelActive && modelStatus.state === 'ready';
+	const externalModelActive = customModelActive || manifestReady;
+	const capToggleDisabled = customModelActive || (manifestReady && !modelStatus.hasCap);
 	const styleLabelKey =
 		config.style === 'white'
 			? 'uniform.styleWhite'
@@ -261,6 +273,9 @@ export default function UniformStudioIsland() {
 							<span className="uniform-stage-branch">{t(activeBranch.labelKey, undefined, lang)}</span>
 							<span className="uniform-stage-sep">/</span>
 							<span className="uniform-stage-style">{t(styleLabelKey, undefined, lang)}</span>
+							{manifestReady && (
+								<span className="uniform-model-badge">{t('uniform.modelReadyBadge', undefined, lang)}</span>
+							)}
 						</div>
 
 						<div className="uniform-hud-actions">
@@ -318,7 +333,7 @@ export default function UniformStudioIsland() {
 						) : (
 							<>
 								<div ref={stageHostRef} className="uniform-canvas-host" />
-								{config.showHotspots && !customModelActive && (
+								{config.showHotspots && !externalModelActive && (
 									<div className="uniform-hotspots-layer" aria-hidden="false">
 										{UNIFORM_HOTSPOTS.map((hs, idx) => (
 											<button
@@ -339,13 +354,37 @@ export default function UniformStudioIsland() {
 							</>
 						)}
 
+						{/* Per-Uniform GLB Loading Progress Pill */}
+						{!webglError && modelStatus.state === 'loading' && (
+							<div className="uniform-model-loader" role="status" aria-live="polite">
+								<span>
+									{modelStatus.progress > 0
+										? t('uniform.modelLoading', { pct: modelStatus.progress }, lang)
+										: t('uniform.modelLoadingIndet', undefined, lang)}
+								</span>
+								<div className="uniform-model-loader-bar">
+									<div
+										className={`uniform-model-loader-fill ${modelStatus.progress === 0 ? 'indeterminate' : ''}`}
+										style={modelStatus.progress > 0 ? { width: `${modelStatus.progress}%` } : undefined}
+									/>
+								</div>
+							</div>
+						)}
+
 						{/* Subtle Drag Hint */}
-						{!webglError && (
+						{!webglError && modelStatus.state !== 'loading' && (
 							<div className="uniform-drag-hint">{t('uniform.dragHint', undefined, lang)}</div>
 						)}
 
+						{/* Optional Model Credit / Attribution */}
+						{!webglError && manifestReady && modelStatus.credit && (
+							<div className="uniform-model-credit">
+								{t('uniform.modelCredit', { credit: modelStatus.credit }, lang)}
+							</div>
+						)}
+
 						{/* Active Hotspot Info Card */}
-						{activeHotspot && !customModelActive && (
+						{activeHotspot && !externalModelActive && (
 							<div className="uniform-hotspot-card" role="dialog" aria-label={t(activeHotspot.titleKey, undefined, lang)}>
 								<div className="uniform-hotspot-card-head">
 									<strong>{t(activeHotspot.titleKey, undefined, lang)}</strong>
@@ -489,34 +528,37 @@ export default function UniformStudioIsland() {
 					<div className="uniform-ctrl-group">
 						<div className="uniform-ctrl-label">{t('uniform.secGear', undefined, lang)}</div>
 						<div className="uniform-toggle-list">
-							<label className="uniform-toggle-item">
+							<label className={`uniform-toggle-item ${capToggleDisabled ? 'is-disabled' : ''}`}>
 								<span>{t('uniform.toggleCap', undefined, lang)}</span>
 								<span className="switch">
 									<input
 										type="checkbox"
 										checked={config.showCap}
+										disabled={capToggleDisabled}
 										onChange={(e) => updateConfig('showCap', e.target.checked)}
 									/>
 									<span className="slider" />
 								</span>
 							</label>
-							<label className="uniform-toggle-item">
+							<label className={`uniform-toggle-item ${externalModelActive ? 'is-disabled' : ''}`}>
 								<span>{t('uniform.toggleSash', undefined, lang)}</span>
 								<span className="switch">
 									<input
 										type="checkbox"
 										checked={config.showSash}
+										disabled={externalModelActive}
 										onChange={(e) => updateConfig('showSash', e.target.checked)}
 									/>
 									<span className="slider" />
 								</span>
 							</label>
-							<label className="uniform-toggle-item">
+							<label className={`uniform-toggle-item ${externalModelActive ? 'is-disabled' : ''}`}>
 								<span>{t('uniform.toggleHotspots', undefined, lang)}</span>
 								<span className="switch">
 									<input
 										type="checkbox"
 										checked={config.showHotspots}
+										disabled={externalModelActive}
 										onChange={(e) => {
 											const on = e.target.checked;
 											updateConfig('showHotspots', on);
@@ -545,6 +587,7 @@ export default function UniformStudioIsland() {
 									type="button"
 									className={`uniform-finish-btn ${config.mannequinFinish === fid ? 'active' : ''}`}
 									aria-pressed={config.mannequinFinish === fid}
+									disabled={externalModelActive}
 									onClick={() => updateConfig('mannequinFinish', fid)}
 								>
 									<span

@@ -2,21 +2,33 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {
 	CAMERA_PRESETS,
 	MANNEQUIN_FINISH_SWATCHES,
 	UNIFORM_BRANCHES,
 	UNIFORM_HOTSPOTS,
+	UNIFORM_MODEL_MANIFEST_URL,
 	type CameraPresetId,
 	type LightingPresetId,
 	type UniformConfig,
+	type UniformModelAnchor,
+	type UniformModelEntry,
+	type UniformModelManifest,
+	type UniformModelStatus,
 } from './uniform-presets';
 
 export interface UniformEngineCallbacks {
 	onHotspotPositions?: (positions: Record<string, { x: number; y: number; visible: boolean }>) => void;
 	onUserInteract?: () => void;
 	onCustomModelChange?: (active: boolean) => void;
+	onModelStatus?: (status: UniformModelStatus) => void;
 }
+
+const DRACO_DECODER_PATH = 'https://www.gstatic.com/draco/versioned/decoders/1.5.7/';
+const KTX2_TRANSCODER_PATH = `https://cdn.jsdelivr.net/npm/three@0.${THREE.REVISION}.0/examples/jsm/libs/basis/`;
 
 interface FabricTexturePair {
 	bumpMap: THREE.CanvasTexture;
@@ -295,6 +307,10 @@ export class UniformStudioEngine {
 	private matCapCrown: THREE.MeshPhysicalMaterial;
 	private matCapBand: THREE.MeshPhysicalMaterial;
 	private matLeatherGloss: THREE.MeshPhysicalMaterial;
+	private matShoes: THREE.MeshPhysicalMaterial;
+	private matChinstrap: THREE.MeshStandardMaterial;
+	private matHelmet: THREE.MeshPhysicalMaterial;
+	private matPlume: THREE.MeshPhysicalMaterial;
 	private matMannequin: THREE.MeshPhysicalMaterial;
 	private matNameplate: THREE.MeshStandardMaterial;
 	private matRibbon: THREE.MeshStandardMaterial;
@@ -306,8 +322,11 @@ export class UniformStudioEngine {
 	private customModelGroup: THREE.Group | null = null;
 	private standingCollarGroup = new THREE.Group();
 	private lapelCollarGroup = new THREE.Group();
+	private shirtCollarGroup = new THREE.Group();
+	private hipPocketGroup = new THREE.Group();
+	private ribbonGroup = new THREE.Group();
 	private capGroup = new THREE.Group();
-	private spikeGroup = new THREE.Group();
+	private helmetGroup = new THREE.Group();
 	private sashGroup = new THREE.Group();
 	private beltGroup = new THREE.Group();
 	private sideStripeGroup = new THREE.Group();
@@ -331,6 +350,18 @@ export class UniformStudioEngine {
 	private ribbonTex: THREE.CanvasTexture | null = null;
 	private nameplateKey = '';
 	private ribbonKey = '';
+
+	// Realistic per-uniform .glb models (from /models/uniforms/manifest.json)
+	private gltfLoader: GLTFLoader | null = null;
+	private dracoLoader: DRACOLoader | null = null;
+	private ktx2Loader: KTX2Loader | null = null;
+	private manifest: UniformModelManifest['models'] = {};
+	private modelCache = new Map<string, THREE.Group>();
+	private manifestModel: THREE.Group | null = null;
+	private manifestModelKey: string | null = null;
+	private manifestEntry: UniformModelEntry | null = null;
+	private modelOverlay = new THREE.Group();
+	private modelLoadToken = 0;
 
 	constructor(container: HTMLElement, initialConfig: UniformConfig, isDark: boolean, callbacks: UniformEngineCallbacks = {}) {
 		this.container = container;
@@ -460,6 +491,16 @@ export class UniformStudioEngine {
 			clearcoat: 0.78,
 			clearcoatRoughness: 0.14,
 		});
+		this.matShoes = this.matLeatherGloss.clone();
+		this.matChinstrap = new THREE.MeshStandardMaterial({ color: '#D4AF37', roughness: 0.3, metalness: 0.85 });
+		this.matHelmet = new THREE.MeshPhysicalMaterial({ color: '#F7F7F5', roughness: 0.38, metalness: 0.02, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+		this.matPlume = new THREE.MeshPhysicalMaterial({
+			color: '#111111',
+			roughness: 0.9,
+			sheen: 0.8,
+			sheenRoughness: 0.5,
+			side: THREE.DoubleSide,
+		});
 		this.matMannequin = new THREE.MeshPhysicalMaterial({
 			color: '#26292E',
 			roughness: 0.54,
@@ -502,6 +543,7 @@ export class UniformStudioEngine {
 		this.resizeObserver.observe(this.container);
 
 		this.startLoop();
+		void this.loadManifest();
 	}
 
 	private buildStage() {
@@ -597,19 +639,20 @@ export class UniformStudioEngine {
 			cBtn.position.set(side * 0.098, 1.246, 0.145);
 			g.add(cBtn);
 
-			// Hip pocket
+			// Hip pocket (jackets/tunics only)
 			const hPocket = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.095, 0.018), this.matJacket);
 			hPocket.position.set(side * 0.115, 0.855, 0.121);
 			hPocket.rotation.y = side * -0.24;
-			g.add(hPocket);
+			this.hipPocketGroup.add(hPocket);
 			const hFlap = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.028, 0.022), this.matJacket);
 			hFlap.position.set(side * 0.116, 0.898, 0.124);
 			hFlap.rotation.y = side * -0.24;
-			g.add(hFlap);
+			this.hipPocketGroup.add(hFlap);
 			const hBtn = new THREE.Mesh(miniBtnGeo, this.matHardware);
 			hBtn.position.set(side * 0.118, 0.89, 0.136);
-			g.add(hBtn);
+			this.hipPocketGroup.add(hBtn);
 		}
+		g.add(this.hipPocketGroup);
 
 		// Right chest (viewer's left side x < 0? Anatomical right chest is x < 0 when facing +Z) 3D nameplate
 		const plateFrame = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.025, 0.008), this.matHardware);
@@ -626,14 +669,29 @@ export class UniformStudioEngine {
 		const ribbonMesh = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.03, 0.008), this.matRibbon);
 		ribbonMesh.position.set(0.096, 1.295, 0.136);
 		ribbonMesh.rotation.y = -0.22;
-		g.add(ribbonMesh);
+		this.ribbonGroup.add(ribbonMesh);
 
 		// Subtle academy badge pin above ribbon rack
 		const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 20), this.matEmblemDisc);
 		pin.rotation.x = Math.PI / 2;
 		pin.rotation.z = 0.18;
 		pin.position.set(0.095, 1.335, 0.133);
-		g.add(pin);
+		this.ribbonGroup.add(pin);
+		g.add(this.ribbonGroup);
+
+		// Shirt-only fold collar (e.g. AFAPS white shirt, Navy khaki shirt)
+		const shirtBand = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.009, 10, 40), this.matJacket);
+		shirtBand.rotation.x = Math.PI / 2;
+		shirtBand.scale.set(1.02, 0.92, 1);
+		shirtBand.position.set(0, 1.478, 0.002);
+		this.shirtCollarGroup.add(shirtBand);
+		for (const side of [-1, 1]) {
+			const point = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.034, 0.008), this.matJacket);
+			point.position.set(side * 0.04, 1.462, 0.074);
+			point.rotation.set(-0.35, side * -0.5, side * 0.62);
+			this.shirtCollarGroup.add(point);
+		}
+		g.add(this.shirtCollarGroup);
 
 		// Standing Collar Group (White Dress & Ceremonial)
 		const stCollar = new THREE.Mesh(createStandingCollarGeo(), this.matJacket);
@@ -806,15 +864,15 @@ export class UniformStudioEngine {
 			this.sideStripeGroup.add(stripe);
 
 			// Glossy Parade Dress Boots / Shoes
-			const shoeAnkle = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.1, 20), this.matLeatherGloss);
+			const shoeAnkle = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.1, 20), this.matShoes);
 			shoeAnkle.position.set(side * 0.092, 0.052, 0);
 			g.add(shoeAnkle);
 
-			const shoeToe = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.056, 0.21), this.matLeatherGloss);
+			const shoeToe = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.056, 0.21), this.matShoes);
 			shoeToe.position.set(side * 0.092, 0.028, 0.058);
 			g.add(shoeToe);
 
-			const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.046, 18, 12), this.matLeatherGloss);
+			const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.046, 18, 12), this.matShoes);
 			toeCap.scale.set(1, 0.56, 1.15);
 			toeCap.position.set(side * 0.092, 0.026, 0.155);
 			g.add(toeCap);
@@ -851,7 +909,7 @@ export class UniformStudioEngine {
 		// Braided Metallic Chinstrap
 		const strap = new THREE.Mesh(
 			new THREE.TorusGeometry(0.102, 0.0065, 10, 32, Math.PI),
-			this.matHardware,
+			this.matChinstrap,
 		);
 		strap.rotation.z = Math.PI;
 		strap.rotation.x = -1.25;
@@ -869,16 +927,36 @@ export class UniformStudioEngine {
 		this.emblemFaceMesh.position.set(0, 0.069, 0.13);
 		this.capGroup.add(this.emblemFaceMesh);
 
-		// Police Ceremonial Silver Spike Helmet Finial
-		const spikeBase = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.018, 24), this.matHardware);
-		spikeBase.position.y = 0.126;
-		this.spikeGroup.add(spikeBase);
-		const spikeCone = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.088, 20), this.matHardware);
-		spikeCone.position.y = 0.175;
-		this.spikeGroup.add(spikeCone);
-		this.capGroup.add(this.spikeGroup);
-
 		g.add(this.capGroup);
+
+		// Full-dress spiked helmet with plume (หมวกยอด + พู่) for Royal Guard ceremonial dress
+		this.helmetGroup.position.set(0, 1.7, 0.004);
+		this.helmetGroup.rotation.x = -0.06;
+		const shell = new THREE.Mesh(new THREE.SphereGeometry(0.112, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), this.matHelmet);
+		shell.scale.set(0.96, 1.18, 1.1);
+		this.helmetGroup.add(shell);
+		const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.14, 0.012, 40, 1, true), this.matHelmet);
+		brim.scale.set(0.98, 1, 1.12);
+		brim.position.y = -0.002;
+		this.helmetGroup.add(brim);
+		const helmetBand = new THREE.Mesh(new THREE.CylinderGeometry(0.109, 0.109, 0.02, 40, 1, true), this.matHardware);
+		helmetBand.scale.set(0.97, 1, 1.1);
+		helmetBand.position.y = 0.012;
+		this.helmetGroup.add(helmetBand);
+		const helmetPlate = new THREE.Mesh(new THREE.CircleGeometry(0.03, 28), this.matEmblemDisc);
+		helmetPlate.position.set(0, 0.06, 0.118);
+		helmetPlate.rotation.x = -0.35;
+		this.helmetGroup.add(helmetPlate);
+		const spikeBase = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.034, 0.02, 24), this.matHardware);
+		spikeBase.position.y = 0.134;
+		this.helmetGroup.add(spikeBase);
+		const spikeCone = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.05, 20), this.matHardware);
+		spikeCone.position.y = 0.168;
+		this.helmetGroup.add(spikeCone);
+		const plume = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.19, 40, 6, true), this.matPlume);
+		plume.position.y = 0.19 - 0.095 + 0.02;
+		this.helmetGroup.add(plume);
+		g.add(this.helmetGroup);
 
 		this.enableShadow(g);
 		this.rootGroup.add(g);
@@ -968,6 +1046,14 @@ export class UniformStudioEngine {
 		this.matEpauletteBg.color.set(pal.epauletteBg);
 		this.matCapCrown.color.set(pal.capCrown);
 		this.matCapBand.color.set(pal.capBand);
+		this.matChinstrap.color.set(pal.chinstrap);
+		const isLeatherStrap = this.matChinstrap.color.getHSL({ h: 0, s: 0, l: 0 }).l < 0.2;
+		this.matChinstrap.metalness = isLeatherStrap ? 0.1 : 0.85;
+		this.matChinstrap.roughness = isLeatherStrap ? 0.2 : 0.3;
+		this.matHelmet.color.set(pal.helmet);
+		this.matPlume.color.set(pal.plume);
+		this.matShoes.color.set(pal.shoes);
+		this.matCuffTrim.metalness = pal.cuffMetal;
 		this.matBelt.color.set(pal.belt);
 		this.matSash.color.set(pal.sash);
 		this.matSashTrim.color.set(pal.sashTrim);
@@ -1005,16 +1091,20 @@ export class UniformStudioEngine {
 		this.updateBadgeTexture(branchPreset.badgeSrc, pal.hardware);
 
 		// Visibility toggles
-		this.lapelCollarGroup.visible = pal.isOpenLapel;
-		this.standingCollarGroup.visible = !pal.isOpenLapel;
-		this.capGroup.visible = cfg.showCap;
-		this.spikeGroup.visible = Boolean(pal.ceremonialSpike);
+		this.lapelCollarGroup.visible = pal.collar === 'lapel';
+		this.standingCollarGroup.visible = pal.collar === 'standing';
+		this.shirtCollarGroup.visible = pal.collar === 'shirt';
+		this.hipPocketGroup.visible = pal.collar !== 'shirt';
+		this.ribbonGroup.visible = pal.showRibbons;
+		this.capGroup.visible = cfg.showCap && pal.headgear === 'peaked';
+		this.helmetGroup.visible = cfg.showCap && pal.headgear === 'plumed';
 		this.sashGroup.visible = cfg.showSash;
-		this.beltGroup.visible = cfg.showSash || cfg.style !== 'service';
+		this.beltGroup.visible = cfg.showSash || pal.showBelt;
 		this.sideStripeGroup.visible = pal.showSideStripe;
 		this.bullionGroup.visible = pal.showBullion;
 
 		this.rebuildYearRank(cfg.year);
+		this.syncManifestModel();
 
 		this.controls.autoRotate = Boolean(cfg.autoRotate);
 
@@ -1091,27 +1181,183 @@ export class UniformStudioEngine {
 		};
 	}
 
+	private getGltfLoader(): GLTFLoader {
+		if (!this.gltfLoader) {
+			this.dracoLoader = new DRACOLoader().setDecoderPath(DRACO_DECODER_PATH);
+			this.ktx2Loader = new KTX2Loader().setTranscoderPath(KTX2_TRANSCODER_PATH).detectSupport(this.renderer);
+			this.gltfLoader = new GLTFLoader()
+				.setDRACOLoader(this.dracoLoader)
+				.setKTX2Loader(this.ktx2Loader)
+				.setMeshoptDecoder(MeshoptDecoder);
+		}
+		return this.gltfLoader;
+	}
+
+	private async loadManifest() {
+		try {
+			const res = await fetch(UNIFORM_MODEL_MANIFEST_URL, { cache: 'no-cache' });
+			if (!res.ok) return;
+			const data = (await res.json()) as UniformModelManifest;
+			if (this.disposed) return;
+			this.manifest = data.models || {};
+			this.manifestModelKey = null;
+			this.syncManifestModel();
+		} catch {
+			// No manifest: keep the procedural mannequin.
+		}
+	}
+
+	/** Wrap a glTF scene so its feet sit on the plinth, centered, scaled to standing height. */
+	private fitModel(scene: THREE.Object3D, height: number): THREE.Group {
+		const box = new THREE.Box3().setFromObject(scene);
+		const size = box.getSize(new THREE.Vector3());
+		const center = box.getCenter(new THREE.Vector3());
+		const scale = height / Math.max(size.y, 0.001);
+		scene.scale.multiplyScalar(scale);
+		scene.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+		const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+		scene.traverse((child) => {
+			const mesh = child as THREE.Mesh;
+			if (!mesh.isMesh) return;
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
+			for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+				const std = mat as THREE.MeshStandardMaterial;
+				for (const tex of [std.map, std.normalMap, std.roughnessMap]) {
+					if (tex) tex.anisotropy = maxAniso;
+				}
+			}
+		});
+		const wrapper = new THREE.Group();
+		wrapper.add(scene);
+		return wrapper;
+	}
+
+	private disposeObject(obj: THREE.Object3D) {
+		obj.traverse((child) => {
+			const mesh = child as THREE.Mesh;
+			if (!mesh.isMesh) return;
+			mesh.geometry?.dispose();
+			for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+				if (!mat) continue;
+				for (const value of Object.values(mat)) {
+					if (value instanceof THREE.Texture) value.dispose();
+				}
+				mat.dispose();
+			}
+		});
+	}
+
+	private setModelStatus(status: UniformModelStatus) {
+		this.callbacks.onModelStatus?.(status);
+	}
+
+	/** Swap in the realistic .glb for the current branch × style if the manifest lists one. */
+	private syncManifestModel() {
+		const key = `${this.currentConfig.branch}-${this.currentConfig.style}` as const;
+		if (key !== this.manifestModelKey) {
+			const entry = this.manifest?.[key] || null;
+			this.manifestModelKey = key;
+			this.manifestEntry = entry;
+			this.detachManifestModel();
+			const token = ++this.modelLoadToken;
+			const cached = this.modelCache.get(key);
+			if (!entry) this.setModelStatus({ state: 'mannequin' });
+			else if (cached) this.attachManifestModel(cached, entry);
+			else this.fetchManifestModel(key, entry, token);
+		}
+		this.updateModelOverlay();
+	}
+
+	private fetchManifestModel(key: string, entry: UniformModelEntry, token: number) {
+		this.setModelStatus({ state: 'loading', progress: 0 });
+		this.getGltfLoader().load(
+			entry.url,
+			(gltf) => {
+				const wrapper = this.fitModel(gltf.scene, entry.height ?? 1.78);
+				if (this.disposed) {
+					this.disposeObject(wrapper);
+					return;
+				}
+				this.modelCache.set(key, wrapper);
+				if (token === this.modelLoadToken) this.attachManifestModel(wrapper, entry);
+			},
+			(e) => {
+				if (token !== this.modelLoadToken || !e.total) return;
+				this.setModelStatus({ state: 'loading', progress: Math.min(99, Math.round((e.loaded / e.total) * 100)) });
+			},
+			() => {
+				if (token === this.modelLoadToken) this.setModelStatus({ state: 'error' });
+			},
+		);
+	}
+
+	private attachManifestModel(wrapper: THREE.Group, entry: UniformModelEntry) {
+		this.manifestModel = wrapper;
+		wrapper.add(this.modelOverlay);
+		this.rootGroup.add(wrapper);
+		this.refreshModelVisibility();
+		this.updateModelOverlay();
+		this.setModelStatus({ state: 'ready', credit: entry.credit || null, hasCap: Boolean(this.findCapNode()) });
+	}
+
+	private detachManifestModel() {
+		if (!this.manifestModel) return;
+		this.rootGroup.remove(this.manifestModel);
+		this.manifestModel.remove(this.modelOverlay);
+		this.manifestModel = null;
+		this.refreshModelVisibility();
+	}
+
+	private refreshModelVisibility() {
+		if (this.manifestModel) this.manifestModel.visible = !this.customModelGroup;
+		this.proceduralGroup.visible = !this.customModelGroup && !this.manifestModel;
+	}
+
+	private findCapNode(): THREE.Object3D | null {
+		return this.manifestModel?.getObjectByName(this.manifestEntry?.capNode || 'Cap') || null;
+	}
+
+	/** Cap toggle + nameplate / year-rank overlays placed at the manifest anchors. */
+	private updateModelOverlay() {
+		const overlay = this.modelOverlay;
+		for (const child of [...overlay.children]) {
+			overlay.remove(child);
+			child.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+		}
+		if (!this.manifestModel) return;
+		const cap = this.findCapNode();
+		if (cap) cap.visible = this.currentConfig.showCap;
+		const anchors = this.manifestEntry?.anchors;
+		if (!anchors) return;
+
+		const place = (obj: THREE.Object3D, a: UniformModelAnchor) => {
+			obj.position.set(...a.position);
+			if (a.rotation) obj.rotation.set(...a.rotation);
+			overlay.add(obj);
+		};
+		if (anchors.nameplate) {
+			place(new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.022), this.matNameplate), anchors.nameplate);
+		}
+		for (const a of [anchors.rankLeft, anchors.rankRight]) {
+			if (!a) continue;
+			const bars = new THREE.Group();
+			for (let i = 0; i < this.currentConfig.year; i++) {
+				const bar = new THREE.Mesh(new THREE.BoxGeometry(0.0085, 0.004, 0.044), this.matHardware);
+				bar.position.x = -0.022 + i * 0.0155;
+				bars.add(bar);
+			}
+			place(bars, a);
+		}
+	}
+
 	public async loadCustomGlb(url: string): Promise<void> {
-		const loader = new GLTFLoader();
-		const gltf = await loader.loadAsync(url);
+		const gltf = await this.getGltfLoader().loadAsync(url);
 		this.clearCustomGlb();
-
-		const model = gltf.scene;
-		const box = new THREE.Box3().setFromObject(model);
-		const size = new THREE.Vector3();
-		const center = new THREE.Vector3();
-		box.getSize(size);
-		box.getCenter(center);
-
-		const maxDim = Math.max(size.y, 0.001);
-		const scale = 1.78 / maxDim;
-		model.scale.setScalar(scale);
-		model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-		this.enableShadow(model);
-
-		this.customModelGroup = model;
-		this.proceduralGroup.visible = false;
-		this.rootGroup.add(model);
+		const wrapper = this.fitModel(gltf.scene, 1.78);
+		this.customModelGroup = wrapper;
+		this.rootGroup.add(wrapper);
+		this.refreshModelVisibility();
 		this.callbacks.onCustomModelChange?.(true);
 		this.setCameraPreset('full');
 	}
@@ -1119,16 +1365,9 @@ export class UniformStudioEngine {
 	public clearCustomGlb() {
 		if (!this.customModelGroup) return;
 		this.rootGroup.remove(this.customModelGroup);
-		this.customModelGroup.traverse((child) => {
-			const m = child as THREE.Mesh;
-			if (m.isMesh) {
-				m.geometry?.dispose();
-				if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
-				else m.material?.dispose();
-			}
-		});
+		this.disposeObject(this.customModelGroup);
 		this.customModelGroup = null;
-		this.proceduralGroup.visible = true;
+		this.refreshModelVisibility();
 		this.callbacks.onCustomModelChange?.(false);
 	}
 
@@ -1183,7 +1422,12 @@ export class UniformStudioEngine {
 		for (const hs of UNIFORM_HOTSPOTS) {
 			this.scratchVec.set(...hs.anchor);
 			this.scratchVec.project(this.camera);
-			const visible = this.scratchVec.z > -1 && this.scratchVec.z < 1 && !this.customModelGroup && (hs.id !== 'cap' || this.currentConfig.showCap);
+			const visible =
+				this.scratchVec.z > -1 &&
+				this.scratchVec.z < 1 &&
+				!this.customModelGroup &&
+				!this.manifestModel &&
+				(hs.id !== 'cap' || this.currentConfig.showCap);
 			out[hs.id] = {
 				x: (this.scratchVec.x * 0.5 + 0.5) * w,
 				y: (-this.scratchVec.y * 0.5 + 0.5) * h,
@@ -1221,6 +1465,11 @@ export class UniformStudioEngine {
 		this.resizeObserver.disconnect();
 		this.controls.dispose();
 		this.clearCustomGlb();
+		this.detachManifestModel();
+		this.modelCache.forEach((wrapper) => this.disposeObject(wrapper));
+		this.modelCache.clear();
+		this.dracoLoader?.dispose();
+		this.ktx2Loader?.dispose();
 
 		this.scene.traverse((obj) => {
 			const m = obj as THREE.Mesh;

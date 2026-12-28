@@ -4042,6 +4042,86 @@ body[data-error-page="true"] #pageContent {
   pointer-events: none;
   white-space: nowrap;
 }
+.uniform-model-badge {
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--highlight-bg);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.uniform-model-loader {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.uniform-model-loader-bar {
+  width: 148px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.uniform-model-loader-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.14s linear;
+}
+.uniform-model-loader-fill.indeterminate {
+  width: 45%;
+  animation: uniformLoaderSlide 1.1s ease-in-out infinite;
+}
+@keyframes uniformLoaderSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(240%); }
+}
+.uniform-model-credit {
+  position: absolute;
+  right: 16px;
+  bottom: 62px;
+  z-index: 4;
+  max-width: calc(100% - 32px);
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.uniform-toggle-item.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.uniform-finish-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .uniform-hud-bottom {
   position: absolute;
   bottom: 14px;

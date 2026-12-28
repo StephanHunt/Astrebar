@@ -2,61 +2,220 @@ import * as THREE from "https://esm.sh/three@0.174.0";
 import { OrbitControls } from "https://esm.sh/three@0.174.0/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "https://esm.sh/three@0.174.0/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "https://esm.sh/three@0.174.0/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "https://esm.sh/three@0.174.0/examples/jsm/loaders/DRACOLoader.js";
+import { KTX2Loader } from "https://esm.sh/three@0.174.0/examples/jsm/loaders/KTX2Loader.js";
+import { MeshoptDecoder } from "https://esm.sh/three@0.174.0/examples/jsm/libs/meshopt_decoder.module.js";
+
+const MANIFEST_URL = "/models/uniforms/manifest.json";
+const DRACO_DECODER_PATH = "https://www.gstatic.com/draco/versioned/decoders/1.5.7/";
+const KTX2_TRANSCODER_PATH = "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/libs/basis/";
+
+const GOLD = "#D4AF37";
+const SILVER = "#D5DAE0";
+const WHITE = "#F4F5F2";
+const BLACK = "#17181B";
+const LEATHER = "#121316";
+const KHAKI_GREEN = "#5E5F43";
+const NAVY_KHAKI = "#B49A68";
+const POLICE_KHAKI = "#7B6A4E";
+const AF_GRAY = "#6F7E8E";
+
+const RIBBONS_GOLD = ["#8E1B24", GOLD, "#2B5B3F", "#204575", "#F2F2F2"];
+const RIBBONS_SILVER = ["#6E1A26", SILVER, "#3A2A2E", "#204575", "#F2F2F2"];
+
+const BASE_STYLE = {
+  jacket: WHITE,
+  trousers: WHITE,
+  shirt: "#FFFFFF",
+  tie: "#1E1F22",
+  collar: "standing",
+  collarTrim: WHITE,
+  cuffTrim: WHITE,
+  cuffMetal: 0.05,
+  epauletteBg: "#1F2328",
+  capCrown: "#F7F7F5",
+  capBand: "#1A1A1C",
+  chinstrap: GOLD,
+  headgear: "peaked",
+  helmet: "#F7F7F5",
+  plume: "#111111",
+  belt: LEATHER,
+  showBelt: false,
+  sash: "#E9E4D6",
+  sashTrim: GOLD,
+  sideStripe: GOLD,
+  showSideStripe: false,
+  showBullion: false,
+  showRibbons: true,
+  hardware: GOLD,
+  metalness: 0.9,
+  shoes: LEATHER,
+  nameplateBg: "#1C1D1F",
+  nameplateBorder: GOLD,
+  ribbonColors: RIBBONS_GOLD
+};
+
+const mkStyle = (ov) => ({ ...BASE_STYLE, ...ov });
 
 const BRANCHES = {
   prep: {
     id: "prep",
     labelKey: "uniform.branchPrep",
     badgeSrc: null,
-    accentColor: "#6B7E3A",
+    accentColor: "#8A8F96",
     styles: {
-      service: { jacket: "#5D6347", trousers: "#565C42", shirt: "#D8CEB4", tie: "#2D3324", collarTrim: "#B48A3E", cuffTrim: "#B48A3E", epauletteBg: "#4A5D23", capCrown: "#5D6347", capBand: "#4A5D23", belt: "#2A2118", sash: "#7F2323", sashTrim: "#D4AF37", sideStripe: "#D4AF37", hardware: "#D4AF37", metalness: 0.88, nameplateBg: "#1D221A", nameplateBorder: "#D4AF37", ribbonColors: ["#8E1B24", "#D4AF37", "#2B5B3F", "#204575", "#8E1B24"], isOpenLapel: true, showSideStripe: false, showBullion: false },
-      white: { jacket: "#F4F5F2", trousers: "#F1F2EE", shirt: "#FFFFFF", tie: "#2D3324", collarTrim: "#4A5D23", cuffTrim: "#D4AF37", epauletteBg: "#4A5D23", capCrown: "#F6F7F4", capBand: "#4A5D23", belt: "#F2F2EE", sash: "#7F2323", sashTrim: "#D4AF37", sideStripe: "#D4AF37", hardware: "#D4AF37", metalness: 0.9, nameplateBg: "#1E211D", nameplateBorder: "#D4AF37", ribbonColors: ["#8E1B24", "#2B5B3F", "#D4AF37", "#204575", "#6B7E3A"], isOpenLapel: false, showSideStripe: false, showBullion: false },
-      ceremonial: { jacket: "#F7F8F5", trousers: "#17191C", shirt: "#FFFFFF", tie: "#2D3324", collarTrim: "#8E1B24", cuffTrim: "#D4AF37", epauletteBg: "#4A5D23", capCrown: "#F8F9F6", capBand: "#4A5D23", belt: "#181A1D", sash: "#8E1B24", sashTrim: "#E2C058", sideStripe: "#D4AF37", hardware: "#E2C058", metalness: 0.92, nameplateBg: "#1B1D1B", nameplateBorder: "#E2C058", ribbonColors: ["#8E1B24", "#D4AF37", "#2B5B3F", "#1E3F6E", "#D4AF37", "#8E1B24"], isOpenLapel: false, showSideStripe: true, showBullion: true }
+      service: mkStyle({
+        jacket: "#F4F4F1",
+        shirt: "#F4F4F1",
+        trousers: KHAKI_GREEN,
+        collar: "shirt",
+        cuffTrim: "#F4F4F1",
+        epauletteBg: "#3B3F2C",
+        capCrown: "#8A8F96",
+        capBand: "#6F747B",
+        chinstrap: LEATHER,
+        belt: KHAKI_GREEN,
+        showBelt: true,
+        showRibbons: false
+      }),
+      white: mkStyle({}),
+      ceremonial: mkStyle({ trousers: BLACK })
     }
   },
   army: {
     id: "army",
     labelKey: "uniform.branchArmy",
     badgeSrc: "/badges/army.webp",
-    accentColor: "#8E1B24",
+    accentColor: "#A3212B",
     styles: {
-      service: { jacket: "#5B6144", trousers: "#52583D", shirt: "#D4CAAE", tie: "#2B3021", collarTrim: "#8E1B24", cuffTrim: "#D9B347", epauletteBg: "#8E1B24", capCrown: "#5B6144", capBand: "#8E1B24", belt: "#35261A", sash: "#8E1B24", sashTrim: "#D9B347", sideStripe: "#9E1F2A", hardware: "#D9B347", metalness: 0.9, nameplateBg: "#1E1D1A", nameplateBorder: "#D9B347", ribbonColors: ["#8E1B24", "#D9B347", "#2B6644", "#8E1B24", "#D9B347"], isOpenLapel: true, showSideStripe: false, showBullion: false },
-      white: { jacket: "#F5F6F3", trousers: "#F1F2EE", shirt: "#FFFFFF", tie: "#2B3021", collarTrim: "#8E1B24", cuffTrim: "#D9B347", epauletteBg: "#8E1B24", capCrown: "#F8F8F6", capBand: "#8E1B24", belt: "#F2F2EE", sash: "#8E1B24", sashTrim: "#D9B347", sideStripe: "#9E1F2A", hardware: "#D9B347", metalness: 0.9, nameplateBg: "#1E1D1A", nameplateBorder: "#D9B347", ribbonColors: ["#8E1B24", "#2B6644", "#D9B347", "#204B7A", "#8E1B24"], isOpenLapel: false, showSideStripe: false, showBullion: false },
-      ceremonial: { jacket: "#F8F8F5", trousers: "#15171A", shirt: "#FFFFFF", tie: "#2B3021", collarTrim: "#8E1B24", cuffTrim: "#8E1B24", epauletteBg: "#8E1B24", capCrown: "#F9F9F7", capBand: "#8E1B24", belt: "#18181A", sash: "#9E1F2A", sashTrim: "#E5BF52", sideStripe: "#9E1F2A", hardware: "#E5BF52", metalness: 0.92, nameplateBg: "#1A1A1A", nameplateBorder: "#E5BF52", ribbonColors: ["#8E1B24", "#E5BF52", "#2B6644", "#8E1B24", "#1F4B7A", "#E5BF52"], isOpenLapel: false, showSideStripe: true, showBullion: true }
+      service: mkStyle({
+        jacket: KHAKI_GREEN,
+        trousers: KHAKI_GREEN,
+        shirt: "#7B7A5C",
+        tie: "#1E1F18",
+        collar: "lapel",
+        collarTrim: GOLD,
+        cuffTrim: KHAKI_GREEN,
+        epauletteBg: "#A3212B",
+        capCrown: KHAKI_GREEN,
+        capBand: "#4C4D36",
+        chinstrap: LEATHER
+      }),
+      white: mkStyle({ epauletteBg: "#A3212B", chinstrap: LEATHER }),
+      ceremonial: mkStyle({
+        jacket: "#B3202A",
+        trousers: BLACK,
+        collarTrim: "#141416",
+        cuffTrim: "#141416",
+        epauletteBg: "#B3202A",
+        headgear: "plumed",
+        plume: "#111111",
+        belt: "#F2F2EE",
+        showBelt: true,
+        sash: "#F4F4F0",
+        sideStripe: "#C0242E",
+        showSideStripe: true,
+        showBullion: true
+      })
     }
   },
   navy: {
     id: "navy",
     labelKey: "uniform.branchNavy",
     badgeSrc: "/badges/navy.webp",
-    accentColor: "#1E3F6E",
+    accentColor: "#1B2A44",
     styles: {
-      service: { jacket: "#192946", trousers: "#15233C", shirt: "#E8EDF3", tie: "#0E182B", collarTrim: "#E0BC4B", cuffTrim: "#E0BC4B", epauletteBg: "#13203A", capCrown: "#F6F7FA", capBand: "#162642", belt: "#131820", sash: "#1A3461", sashTrim: "#E0BC4B", sideStripe: "#DFB948", hardware: "#E0BC4B", metalness: 0.92, nameplateBg: "#111A2B", nameplateBorder: "#E0BC4B", ribbonColors: ["#162642", "#E0BC4B", "#235991", "#8E1B24", "#E0BC4B"], isOpenLapel: true, showSideStripe: false, showBullion: false },
-      white: { jacket: "#F7F8FA", trousers: "#F2F4F7", shirt: "#FFFFFF", tie: "#13203A", collarTrim: "#13203A", cuffTrim: "#E0BC4B", epauletteBg: "#13203A", capCrown: "#FAFBFD", capBand: "#13203A", belt: "#F2F4F7", sash: "#1A3461", sashTrim: "#E0BC4B", sideStripe: "#DFB948", hardware: "#E0BC4B", metalness: 0.92, nameplateBg: "#111A2B", nameplateBorder: "#E0BC4B", ribbonColors: ["#162642", "#2B72B3", "#E0BC4B", "#8E1B24", "#162642"], isOpenLapel: false, showSideStripe: false, showBullion: false },
-      ceremonial: { jacket: "#FAFBFC", trousers: "#14171D", shirt: "#FFFFFF", tie: "#13203A", collarTrim: "#13203A", cuffTrim: "#E0BC4B", epauletteBg: "#13203A", capCrown: "#FCFDFF", capBand: "#13203A", belt: "#14171D", sash: "#1A3768", sashTrim: "#E9C85C", sideStripe: "#DFB948", hardware: "#E9C85C", metalness: 0.94, nameplateBg: "#111A2B", nameplateBorder: "#E9C85C", ribbonColors: ["#162642", "#E9C85C", "#2B72B3", "#E9C85C", "#8E1B24", "#162642"], isOpenLapel: false, showSideStripe: true, showBullion: true }
+      service: mkStyle({
+        jacket: NAVY_KHAKI,
+        shirt: NAVY_KHAKI,
+        trousers: NAVY_KHAKI,
+        collar: "shirt",
+        cuffTrim: NAVY_KHAKI,
+        epauletteBg: "#1B2A44",
+        capCrown: NAVY_KHAKI,
+        belt: LEATHER,
+        showBelt: true
+      }),
+      white: mkStyle({ epauletteBg: "#1B2A44", shoes: "#ECECE8" }),
+      ceremonial: mkStyle({ epauletteBg: "#1B2A44", sash: LEATHER, sashTrim: GOLD })
     }
   },
   airforce: {
     id: "airforce",
     labelKey: "uniform.branchAirforce",
     badgeSrc: "/badges/airforce.webp",
-    accentColor: "#2C6291",
+    accentColor: "#6E9FCF",
     styles: {
-      service: { jacket: "#7E8FA3", trousers: "#718296", shirt: "#D9E4EF", tie: "#1E2D45", collarTrim: "#2C6291", cuffTrim: "#D8DFE6", epauletteBg: "#2C6291", capCrown: "#7E8FA3", capBand: "#2C6291", belt: "#1C2430", sash: "#2C6291", sashTrim: "#E0E6ED", sideStripe: "#4D8BC2", hardware: "#D8DFE6", metalness: 0.93, nameplateBg: "#1B2838", nameplateBorder: "#DCE3EB", ribbonColors: ["#2C6291", "#D8DFE6", "#4D8BC2", "#1E2D45", "#D8DFE6"], isOpenLapel: true, showSideStripe: false, showBullion: false },
-      white: { jacket: "#F6F8FA", trousers: "#F1F4F7", shirt: "#FFFFFF", tie: "#1E2D45", collarTrim: "#275B8A", cuffTrim: "#D8DFE6", epauletteBg: "#275B8A", capCrown: "#F9FBFD", capBand: "#275B8A", belt: "#F1F4F7", sash: "#275B8A", sashTrim: "#E2E8F0", sideStripe: "#4D8BC2", hardware: "#DCE3EB", metalness: 0.93, nameplateBg: "#1B2838", nameplateBorder: "#DCE3EB", ribbonColors: ["#275B8A", "#73B2E6", "#DCE3EB", "#1E2D45", "#275B8A"], isOpenLapel: false, showSideStripe: false, showBullion: false },
-      ceremonial: { jacket: "#F9FBFD", trousers: "#151820", shirt: "#FFFFFF", tie: "#1E2D45", collarTrim: "#275B8A", cuffTrim: "#4D8BC2", epauletteBg: "#275B8A", capCrown: "#FBFCFE", capBand: "#275B8A", belt: "#161A22", sash: "#275B8A", sashTrim: "#E6ECF2", sideStripe: "#4D8BC2", hardware: "#E6ECF2", metalness: 0.95, nameplateBg: "#182433", nameplateBorder: "#E6ECF2", ribbonColors: ["#275B8A", "#E6ECF2", "#4D8BC2", "#1E2D45", "#E6ECF2", "#275B8A"], isOpenLapel: false, showSideStripe: true, showBullion: true }
+      service: mkStyle({
+        jacket: AF_GRAY,
+        trousers: AF_GRAY,
+        shirt: "#C9D3DC",
+        tie: "#1A2233",
+        collar: "lapel",
+        collarTrim: GOLD,
+        cuffTrim: AF_GRAY,
+        epauletteBg: "#2B3A4F",
+        capCrown: AF_GRAY,
+        capBand: "#56636F",
+        chinstrap: LEATHER
+      }),
+      white: mkStyle({ epauletteBg: "#2B3A4F" }),
+      ceremonial: mkStyle({
+        jacket: "#6E9FCF",
+        trousers: "#7E8790",
+        collarTrim: "#7E8790",
+        cuffTrim: "#7E8790",
+        epauletteBg: "#2B3A4F",
+        headgear: "plumed",
+        plume: "#8EC1EC",
+        belt: "#F2F2EE",
+        showBelt: true,
+        sash: "#F4F4F0",
+        sideStripe: "#E3B53D",
+        showSideStripe: true,
+        showBullion: true
+      })
     }
   },
   police: {
     id: "police",
     labelKey: "uniform.branchPolice",
     badgeSrc: "/badges/police.webp",
-    accentColor: "#7D1A2B",
+    accentColor: "#6E1A26",
     styles: {
-      service: { jacket: "#625A49", trousers: "#585040", shirt: "#D1C4A8", tie: "#26211B", collarTrim: "#7D1A2B", cuffTrim: "#DCE2E8", epauletteBg: "#7D1A2B", capCrown: "#625A49", capBand: "#7D1A2B", belt: "#1D1815", sash: "#7D1A2B", sashTrim: "#E2E7EC", sideStripe: "#8A1E30", hardware: "#DCE2E8", metalness: 0.94, nameplateBg: "#231618", nameplateBorder: "#DCE2E8", ribbonColors: ["#7D1A2B", "#DCE2E8", "#4A121C", "#7D1A2B", "#B7BFC7"], isOpenLapel: true, showSideStripe: false, showBullion: false },
-      white: { jacket: "#F5F5F4", trousers: "#F0F0EE", shirt: "#FFFFFF", tie: "#26211B", collarTrim: "#7D1A2B", cuffTrim: "#DCE2E8", epauletteBg: "#7D1A2B", capCrown: "#F8F8F7", capBand: "#7D1A2B", belt: "#F0F0EE", sash: "#7D1A2B", sashTrim: "#E2E7EC", sideStripe: "#8A1E30", hardware: "#E0E5EB", metalness: 0.94, nameplateBg: "#231618", nameplateBorder: "#E0E5EB", ribbonColors: ["#7D1A2B", "#E0E5EB", "#2D2A2E", "#7D1A2B", "#C9CED4"], isOpenLapel: false, showSideStripe: false, showBullion: false },
-      ceremonial: { jacket: "#F8F8F7", trousers: "#161618", shirt: "#FFFFFF", tie: "#26211B", collarTrim: "#7D1A2B", cuffTrim: "#8A1E30", epauletteBg: "#7D1A2B", capCrown: "#F9F9F8", capBand: "#7D1A2B", belt: "#181617", sash: "#7D1A2B", sashTrim: "#E8ECF0", sideStripe: "#8A1E30", hardware: "#E8ECF0", metalness: 0.96, nameplateBg: "#231618", nameplateBorder: "#E8ECF0", ribbonColors: ["#7D1A2B", "#E8ECF0", "#4A121C", "#E8ECF0", "#7D1A2B", "#202226"], isOpenLapel: false, ceremonialSpike: true, showSideStripe: true, showBullion: true }
+      service: mkStyle({
+        jacket: POLICE_KHAKI,
+        trousers: POLICE_KHAKI,
+        shirt: "#A8977A",
+        tie: "#2A2219",
+        collar: "lapel",
+        collarTrim: SILVER,
+        cuffTrim: POLICE_KHAKI,
+        epauletteBg: "#6E1A26",
+        capCrown: POLICE_KHAKI,
+        capBand: "#5E5039",
+        chinstrap: LEATHER,
+        hardware: SILVER,
+        nameplateBorder: SILVER,
+        ribbonColors: RIBBONS_SILVER
+      }),
+      white: mkStyle({
+        epauletteBg: "#6E1A26",
+        chinstrap: SILVER,
+        hardware: SILVER,
+        sashTrim: SILVER,
+        nameplateBorder: SILVER,
+        ribbonColors: RIBBONS_SILVER
+      }),
+      ceremonial: mkStyle({
+        epauletteBg: "#6E1A26",
+        chinstrap: SILVER,
+        hardware: SILVER,
+        sash: "#E9ECEF",
+        sashTrim: SILVER,
+        nameplateBorder: SILVER,
+        ribbonColors: RIBBONS_SILVER
+      })
     }
   }
 };
@@ -197,6 +356,10 @@ export function mountUniformStudio() {
     activeHotspot: null
   };
 
+  document.querySelectorAll("#uniformBranchGrid [data-ubranch]").forEach((x) => {
+    x.classList.toggle("active", x.getAttribute("data-ubranch") === state.branch);
+  });
+
   const w = Math.max(host.clientWidth, 320);
   const h = Math.max(host.clientHeight, 360);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -258,25 +421,29 @@ export function mountUniformStudio() {
     bumpMap: fabric.bumpMap, bumpScale: 0.0045, roughnessMap: fabric.roughnessMap
   });
 
-  const matJacket = makeCloth("#5D6347", 0.36);
-  const matTrousers = makeCloth("#565C42", 0.3);
-  const matShirt = makeCloth("#D8CEB4", 0.22);
-  const matTie = makeCloth("#2D3324", 0.28);
-  const matEpBg = makeCloth("#4A5D23", 0.45);
-  const matCapCrown = makeCloth("#5D6347", 0.34);
-  const matCapBand = makeCloth("#4A5D23", 0.45);
-  const matSash = makeCloth("#7F2323", 0.55);
-  const matCollarTrim = new THREE.MeshStandardMaterial({ color: "#B48A3E", roughness: 0.55, metalness: 0.12 });
-  const matCuffTrim = new THREE.MeshStandardMaterial({ color: "#B48A3E", roughness: 0.34, metalness: 0.78 });
-  const matHardware = new THREE.MeshStandardMaterial({ color: "#D4AF37", roughness: 0.22, metalness: 0.92 });
-  const matBelt = new THREE.MeshPhysicalMaterial({ color: "#221C16", roughness: 0.32, clearcoat: 0.35 });
-  const matSashTrim = new THREE.MeshStandardMaterial({ color: "#D4AF37", roughness: 0.28, metalness: 0.85 });
-  const matSideStripe = new THREE.MeshStandardMaterial({ color: "#D4AF37", roughness: 0.42, metalness: 0.28 });
+  const matJacket = makeCloth("#F4F4F1", 0.36);
+  const matTrousers = makeCloth(KHAKI_GREEN, 0.3);
+  const matShirt = makeCloth("#F4F4F1", 0.22);
+  const matTie = makeCloth("#1E1F22", 0.28);
+  const matEpBg = makeCloth("#3B3F2C", 0.45);
+  const matCapCrown = makeCloth("#8A8F96", 0.34);
+  const matCapBand = makeCloth("#6F747B", 0.45);
+  const matSash = makeCloth("#E9E4D6", 0.55);
+  const matCollarTrim = new THREE.MeshStandardMaterial({ color: WHITE, roughness: 0.55, metalness: 0.12 });
+  const matCuffTrim = new THREE.MeshStandardMaterial({ color: WHITE, roughness: 0.34, metalness: 0.05 });
+  const matHardware = new THREE.MeshStandardMaterial({ color: GOLD, roughness: 0.22, metalness: 0.9 });
+  const matBelt = new THREE.MeshPhysicalMaterial({ color: LEATHER, roughness: 0.32, clearcoat: 0.35 });
+  const matSashTrim = new THREE.MeshStandardMaterial({ color: GOLD, roughness: 0.28, metalness: 0.85 });
+  const matSideStripe = new THREE.MeshStandardMaterial({ color: GOLD, roughness: 0.42, metalness: 0.28 });
   const matLeather = new THREE.MeshPhysicalMaterial({ color: "#111214", roughness: 0.16, clearcoat: 0.78, clearcoatRoughness: 0.14 });
+  const matShoes = matLeather.clone();
+  const matChinstrap = new THREE.MeshStandardMaterial({ color: GOLD, roughness: 0.3, metalness: 0.85 });
+  const matHelmet = new THREE.MeshPhysicalMaterial({ color: "#F7F7F5", roughness: 0.38, metalness: 0.02, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+  const matPlume = new THREE.MeshPhysicalMaterial({ color: "#111111", roughness: 0.9, sheen: 0.8, sheenRoughness: 0.5, side: THREE.DoubleSide });
   const matMannequin = new THREE.MeshPhysicalMaterial({ color: "#26292E", roughness: 0.54, metalness: 0.08, clearcoat: 0.12 });
   const matNameplate = new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0.45 });
   const matRibbon = new THREE.MeshStandardMaterial({ roughness: 0.65 });
-  const matEmblem = new THREE.MeshStandardMaterial({ color: "#D4AF37", roughness: 0.28, metalness: 0.72 });
+  const matEmblem = new THREE.MeshStandardMaterial({ color: GOLD, roughness: 0.28, metalness: 0.72 });
   const plinthTopMat = new THREE.MeshStandardMaterial({ color: "#232528", roughness: 0.42, metalness: 0.18 });
   const plinthSideMat = new THREE.MeshStandardMaterial({ color: "#181A1C", roughness: 0.5, metalness: 0.3 });
 
@@ -284,14 +451,27 @@ export function mountUniformStudio() {
   const procGroup = new THREE.Group();
   const stCollarG = new THREE.Group();
   const lapelG = new THREE.Group();
+  const shirtCollarG = new THREE.Group();
+  const hipPocketG = new THREE.Group();
+  const ribbonG = new THREE.Group();
   const capG = new THREE.Group();
-  const spikeG = new THREE.Group();
+  const helmetG = new THREE.Group();
   const sashG = new THREE.Group();
   const beltG = new THREE.Group();
   const sideStripeG = new THREE.Group();
   const bullionG = new THREE.Group();
   const yearRankG = new THREE.Group();
+  const modelOverlay = new THREE.Group();
+
   let customModel = null;
+  let gltfLoader = null, dracoLoader = null, ktx2Loader = null;
+  let manifest = {};
+  const modelCache = new Map();
+  let manifestModel = null;
+  let manifestModelKey = null;
+  let manifestEntry = null;
+  let modelLoadToken = 0;
+  let modelStatus = { state: "mannequin" };
 
   const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.09, 64), [plinthSideMat, plinthTopMat, plinthTopMat]);
   plinth.position.y = -0.045;
@@ -318,25 +498,61 @@ export function mountUniformStudio() {
   procGroup.add(new THREE.Mesh(torsoGeo, matJacket));
 
   const btnGeo = new THREE.SphereGeometry(0.0115, 16, 12); btnGeo.scale(1, 1, 0.45);
+  const miniBtnGeo = new THREE.SphereGeometry(0.0072, 12, 10); miniBtnGeo.scale(1, 1, 0.45);
   for (let i = 0; i < 5; i++) {
     const b = new THREE.Mesh(btnGeo, matHardware);
     b.position.set(0, 0.99 + i * 0.088, [0.118, 0.125, 0.136, 0.144, 0.145][i]);
     procGroup.add(b);
   }
 
+  for (const s of [-1, 1]) {
+    const cPocket = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.085, 0.016), matJacket);
+    cPocket.position.set(s * 0.095, 1.215, 0.131); cPocket.rotation.y = s * -0.22; procGroup.add(cPocket);
+    const cFlap = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.026, 0.021), matJacket);
+    cFlap.position.set(s * 0.096, 1.253, 0.134); cFlap.rotation.y = s * -0.22; procGroup.add(cFlap);
+    const cBtn = new THREE.Mesh(miniBtnGeo, matHardware);
+    cBtn.position.set(s * 0.098, 1.246, 0.145); procGroup.add(cBtn);
+
+    const hPocket = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.095, 0.018), matJacket);
+    hPocket.position.set(s * 0.115, 0.855, 0.121); hPocket.rotation.y = s * -0.24; hipPocketG.add(hPocket);
+    const hFlap = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.028, 0.022), matJacket);
+    hFlap.position.set(s * 0.116, 0.898, 0.124); hFlap.rotation.y = s * -0.24; hipPocketG.add(hFlap);
+    const hBtn = new THREE.Mesh(miniBtnGeo, matHardware);
+    hBtn.position.set(s * 0.118, 0.89, 0.136); hipPocketG.add(hBtn);
+  }
+  procGroup.add(hipPocketG);
+
   const plateFrame = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.025, 0.008), matHardware);
   plateFrame.position.set(-0.095, 1.292, 0.136); plateFrame.rotation.y = 0.22; procGroup.add(plateFrame);
   const plateFace = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.022), matNameplate);
   plateFace.position.set(-0.096, 1.292, 0.141); plateFace.rotation.y = 0.22; procGroup.add(plateFace);
   const ribbonMesh = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.03, 0.008), matRibbon);
-  ribbonMesh.position.set(0.096, 1.295, 0.136); ribbonMesh.rotation.y = -0.22; procGroup.add(ribbonMesh);
+  ribbonMesh.position.set(0.096, 1.295, 0.136); ribbonMesh.rotation.y = -0.22; ribbonG.add(ribbonMesh);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 20), matEmblem);
+  pin.rotation.x = Math.PI / 2; pin.rotation.z = 0.18; pin.position.set(0.095, 1.335, 0.133); ribbonG.add(pin);
+  procGroup.add(ribbonG);
 
+  // Shirt-only fold collar
+  const shirtBand = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.009, 10, 40), matJacket);
+  shirtBand.rotation.x = Math.PI / 2; shirtBand.scale.set(1.02, 0.92, 1); shirtBand.position.set(0, 1.478, 0.002); shirtCollarG.add(shirtBand);
+  for (const s of [-1, 1]) {
+    const pt = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.034, 0.008), matJacket);
+    pt.position.set(s * 0.04, 1.462, 0.074); pt.rotation.set(-0.35, s * -0.5, s * 0.62); shirtCollarG.add(pt);
+  }
+  procGroup.add(shirtCollarG);
+
+  // Standing collar
   const stCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.064, 32), matJacket);
   stCollar.scale.set(1.02, 1, 0.92); stCollar.position.set(0, 1.482, 0.002); stCollarG.add(stCollar);
   const stTrim = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.0045, 10, 40), matCollarTrim);
   stTrim.rotation.x = Math.PI / 2; stTrim.scale.set(1.02, 0.92, 1); stTrim.position.set(0, 1.508, 0.002); stCollarG.add(stTrim);
+  for (const s of [-1, 1]) {
+    const tab = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.022, 0.008), matCollarTrim);
+    tab.position.set(s * 0.042, 1.484, 0.064); tab.rotation.y = s * 0.55; stCollarG.add(tab);
+  }
   procGroup.add(stCollarG);
 
+  // Open lapel collar
   const shirtPanel = new THREE.Mesh(new THREE.ConeGeometry(0.076, 0.25, 4), matShirt);
   shirtPanel.rotation.x = Math.PI; shirtPanel.rotation.y = Math.PI / 4; shirtPanel.scale.set(1.05, 1, 0.24); shirtPanel.position.set(0, 1.355, 0.132); lapelG.add(shirtPanel);
   const tieBlade = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.185, 0.012), matTie);
@@ -346,6 +562,8 @@ export function mountUniformStudio() {
   for (const s of [-1, 1]) {
     const lap = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.22, 0.018), matJacket);
     lap.position.set(s * 0.058, 1.362, 0.128); lap.rotation.z = s * -0.29; lap.rotation.y = s * -0.22; lapelG.add(lap);
+    const lapTrim = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.024, 0.008), matCollarTrim);
+    lapTrim.position.set(s * 0.068, 1.418, 0.139); lapTrim.rotation.z = s * -0.29; lapTrim.rotation.y = s * -0.22; lapelG.add(lapTrim);
   }
   procGroup.add(lapelG);
 
@@ -385,11 +603,12 @@ export function mountUniformStudio() {
   for (const s of [-1, 1]) {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.064, 0.64, 28), matTrousers); leg.position.set(s * 0.092, 0.39, 0); procGroup.add(leg);
     const str = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.65, 0.02), matSideStripe); str.position.set(s * 0.168, 0.395, 0); str.rotation.z = s * 0.031; sideStripeG.add(str);
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.056, 0.21), matLeather); shoe.position.set(s * 0.092, 0.028, 0.058); procGroup.add(shoe);
-    const ank = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.1, 20), matLeather); ank.position.set(s * 0.092, 0.052, 0); procGroup.add(ank);
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.056, 0.21), matShoes); shoe.position.set(s * 0.092, 0.028, 0.058); procGroup.add(shoe);
+    const ank = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.1, 20), matShoes); ank.position.set(s * 0.092, 0.052, 0); procGroup.add(ank);
   }
   procGroup.add(sideStripeG);
 
+  // Peaked cap
   capG.position.set(0, 1.715, 0.008); capG.rotation.x = -0.09;
   const crownPts = [[0.095, 0], [0.105, 0.032], [0.128, 0.068], [0.14, 0.095], [0.132, 0.112], [0.09, 0.119], [0, 0.121]].map(([x, y]) => new THREE.Vector2(x, y));
   const crownGeo = new THREE.LatheGeometry(crownPts, 40); crownGeo.scale(0.98, 1, 1.08);
@@ -397,9 +616,25 @@ export function mountUniformStudio() {
   const band = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.097, 0.044, 40), matCapBand); band.scale.set(0.98, 1, 1.08); band.position.y = 0.014; capG.add(band);
   const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.142, 0.014, 32, 1, false, -Math.PI * 0.36, Math.PI * 0.72), matLeather);
   visor.position.set(0, -0.004, 0.036); visor.rotation.x = 0.28; capG.add(visor);
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.0065, 10, 32, Math.PI), matChinstrap);
+  strap.rotation.z = Math.PI; strap.rotation.x = -1.25; strap.position.set(0, 0.002, 0.012); capG.add(strap);
   const emblemFace = new THREE.Mesh(new THREE.CircleGeometry(0.021, 28), matEmblem); emblemFace.rotation.x = -0.18; emblemFace.position.set(0, 0.069, 0.13); capG.add(emblemFace);
-  const spike = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.088, 20), matHardware); spike.position.y = 0.175; spikeG.add(spike); capG.add(spikeG);
   procGroup.add(capG);
+
+  // Royal Guard plumed helmet (หมวกยอด + พู่)
+  helmetG.position.set(0, 1.7, 0.004); helmetG.rotation.x = -0.06;
+  const hShell = new THREE.Mesh(new THREE.SphereGeometry(0.112, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), matHelmet);
+  hShell.scale.set(0.96, 1.18, 1.1); helmetG.add(hShell);
+  const hBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.14, 0.012, 40, 1, true), matHelmet);
+  hBrim.scale.set(0.98, 1, 1.12); hBrim.position.y = -0.002; helmetG.add(hBrim);
+  const hBand = new THREE.Mesh(new THREE.CylinderGeometry(0.109, 0.109, 0.02, 40, 1, true), matHardware);
+  hBand.scale.set(0.97, 1, 1.1); hBand.position.y = 0.012; helmetG.add(hBand);
+  const hPlate = new THREE.Mesh(new THREE.CircleGeometry(0.03, 28), matEmblem);
+  hPlate.position.set(0, 0.06, 0.118); hPlate.rotation.x = -0.35; helmetG.add(hPlate);
+  const sBase = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.034, 0.02, 24), matHardware); sBase.position.y = 0.134; helmetG.add(sBase);
+  const sCone = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.05, 20), matHardware); sCone.position.y = 0.168; helmetG.add(sCone);
+  const plumeMesh = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.19, 40, 6, true), matPlume); plumeMesh.position.y = 0.115; helmetG.add(plumeMesh);
+  procGroup.add(helmetG);
 
   procGroup.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
   rootGroup.add(procGroup);
@@ -408,6 +643,221 @@ export function mountUniformStudio() {
   const badgeCache = new Map();
   const texLoader = new THREE.TextureLoader();
   let nameplateTex = null, ribbonTex = null;
+
+  function getGltfLoader() {
+    if (!gltfLoader) {
+      dracoLoader = new DRACOLoader().setDecoderPath(DRACO_DECODER_PATH);
+      ktx2Loader = new KTX2Loader().setTranscoderPath(KTX2_TRANSCODER_PATH).detectSupport(renderer);
+      gltfLoader = new GLTFLoader().setDRACOLoader(dracoLoader).setKTX2Loader(ktx2Loader).setMeshoptDecoder(MeshoptDecoder);
+    }
+    return gltfLoader;
+  }
+
+  function fitModel(obj, height = 1.78) {
+    const box = new THREE.Box3().setFromObject(obj);
+    const sz = box.getSize(new THREE.Vector3());
+    const ctr = box.getCenter(new THREE.Vector3());
+    const scale = height / Math.max(sz.y, 0.001);
+    obj.scale.multiplyScalar(scale);
+    obj.position.set(-ctr.x * scale, -box.min.y * scale, -ctr.z * scale);
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    obj.traverse((ch) => {
+      if (!ch.isMesh) return;
+      ch.castShadow = true;
+      ch.receiveShadow = true;
+      for (const m of Array.isArray(ch.material) ? ch.material : [ch.material]) {
+        if (!m) continue;
+        for (const tx of [m.map, m.normalMap, m.roughnessMap]) {
+          if (tx) tx.anisotropy = maxAniso;
+        }
+      }
+    });
+    const wrap = new THREE.Group();
+    wrap.add(obj);
+    return wrap;
+  }
+
+  function disposeObj(obj) {
+    obj.traverse((ch) => {
+      if (!ch.isMesh) return;
+      ch.geometry?.dispose();
+      for (const m of Array.isArray(ch.material) ? ch.material : [ch.material]) {
+        if (!m) continue;
+        for (const v of Object.values(m)) {
+          if (v && v.isTexture) v.dispose();
+        }
+        m.dispose();
+      }
+    });
+  }
+
+  function findCapNode() {
+    return manifestModel?.getObjectByName(manifestEntry?.capNode || "Cap") || null;
+  }
+
+  function refreshModelVisibility() {
+    if (manifestModel) manifestModel.visible = !customModel;
+    procGroup.visible = !customModel && !manifestModel;
+  }
+
+  function updateModelStatusUI() {
+    const badgeEl = document.getElementById("uniformModelBadge");
+    const loaderEl = document.getElementById("uniformModelLoader");
+    const loaderTextEl = document.getElementById("uniformModelLoaderText");
+    const loaderFillEl = document.getElementById("uniformModelLoaderFill");
+    const dragHintEl = document.getElementById("uniformDragHint");
+    const creditEl = document.getElementById("uniformModelCredit");
+    const resetGlbBtn = document.getElementById("uniformResetGlbBtn");
+    const loadGlbBtn = document.getElementById("uniformGlbBtn");
+    const hsCardEl = document.getElementById("uniformHotspotCard");
+
+    const manifestReady = !customModel && modelStatus.state === "ready";
+    const externalActive = Boolean(customModel) || manifestReady;
+    const capDisabled = Boolean(customModel) || (manifestReady && !modelStatus.hasCap);
+
+    if (badgeEl) badgeEl.style.display = manifestReady ? "inline-flex" : "none";
+    if (resetGlbBtn) resetGlbBtn.style.display = customModel ? "inline-flex" : "none";
+    if (loadGlbBtn) loadGlbBtn.style.display = customModel ? "none" : "inline-flex";
+
+    if (loaderEl) {
+      const loading = modelStatus.state === "loading";
+      loaderEl.style.display = loading ? "flex" : "none";
+      if (dragHintEl) dragHintEl.style.display = loading ? "none" : "block";
+      if (loading && loaderTextEl && loaderFillEl) {
+        const pct = modelStatus.progress || 0;
+        loaderTextEl.textContent = pct > 0 ? _tr("uniform.modelLoading", { pct }) : _tr("uniform.modelLoadingIndet");
+        loaderFillEl.classList.toggle("indeterminate", pct === 0);
+        loaderFillEl.style.width = pct > 0 ? `${pct}%` : "";
+      }
+    }
+
+    if (creditEl) {
+      const showCredit = manifestReady && Boolean(modelStatus.credit);
+      creditEl.style.display = showCredit ? "block" : "none";
+      if (showCredit) creditEl.textContent = _tr("uniform.modelCredit", { credit: modelStatus.credit });
+    }
+
+    if (externalActive && hsCardEl) {
+      state.activeHotspot = null;
+      hsCardEl.style.display = "none";
+    }
+
+    const capInput = document.getElementById("uniformCapToggle");
+    const sashInput = document.getElementById("uniformSashToggle");
+    const hsInput = document.getElementById("uniformHotspotsToggle");
+    if (capInput) capInput.disabled = capDisabled;
+    if (sashInput) sashInput.disabled = externalActive;
+    if (hsInput) hsInput.disabled = externalActive;
+    document.getElementById("uniformCapToggleLabel")?.classList.toggle("is-disabled", capDisabled);
+    document.getElementById("uniformSashToggleLabel")?.classList.toggle("is-disabled", externalActive);
+    document.getElementById("uniformHotspotsToggleLabel")?.classList.toggle("is-disabled", externalActive);
+    document.querySelectorAll("#uniformFinishSeg [data-ufinish]").forEach((b) => { b.disabled = externalActive; });
+  }
+
+  function updateModelOverlay() {
+    while (modelOverlay.children.length) {
+      const ch = modelOverlay.children[0];
+      modelOverlay.remove(ch);
+      ch.traverse((o) => o.geometry?.dispose());
+    }
+    if (!manifestModel) return;
+    const cap = findCapNode();
+    if (cap) cap.visible = state.showCap;
+    const anchors = manifestEntry?.anchors;
+    if (!anchors) return;
+    const place = (obj, a) => {
+      obj.position.set(...a.position);
+      if (a.rotation) obj.rotation.set(...a.rotation);
+      modelOverlay.add(obj);
+    };
+    if (anchors.nameplate) {
+      place(new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.022), matNameplate), anchors.nameplate);
+    }
+    for (const a of [anchors.rankLeft, anchors.rankRight]) {
+      if (!a) continue;
+      const bars = new THREE.Group();
+      for (let i = 0; i < state.year; i++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.0085, 0.004, 0.044), matHardware);
+        bar.position.x = -0.022 + i * 0.0155;
+        bars.add(bar);
+      }
+      place(bars, a);
+    }
+  }
+
+  function detachManifestModel() {
+    if (!manifestModel) return;
+    rootGroup.remove(manifestModel);
+    manifestModel.remove(modelOverlay);
+    manifestModel = null;
+    refreshModelVisibility();
+  }
+
+  function attachManifestModel(wrap, entry) {
+    manifestModel = wrap;
+    wrap.add(modelOverlay);
+    rootGroup.add(wrap);
+    refreshModelVisibility();
+    updateModelOverlay();
+    modelStatus = { state: "ready", credit: entry.credit || null, hasCap: Boolean(findCapNode()) };
+    updateModelStatusUI();
+  }
+
+  function syncManifestModel() {
+    const keyName = `${state.branch}-${state.style}`;
+    if (keyName !== manifestModelKey) {
+      const entry = manifest?.[keyName] || null;
+      manifestModelKey = keyName;
+      manifestEntry = entry;
+      detachManifestModel();
+      const token = ++modelLoadToken;
+      const cached = modelCache.get(keyName);
+      if (!entry) {
+        modelStatus = { state: "mannequin" };
+        updateModelStatusUI();
+      } else if (cached) {
+        attachManifestModel(cached, entry);
+      } else {
+        modelStatus = { state: "loading", progress: 0 };
+        updateModelStatusUI();
+        getGltfLoader().load(
+          entry.url,
+          (gltf) => {
+            const wrap = fitModel(gltf.scene, entry.height ?? 1.78);
+            if (!alive) { disposeObj(wrap); return; }
+            modelCache.set(keyName, wrap);
+            if (token === modelLoadToken) attachManifestModel(wrap, entry);
+          },
+          (ev) => {
+            if (token !== modelLoadToken || !ev.total) return;
+            modelStatus = { state: "loading", progress: Math.min(99, Math.round((ev.loaded / ev.total) * 100)) };
+            updateModelStatusUI();
+          },
+          () => {
+            if (token !== modelLoadToken) return;
+            modelStatus = { state: "error" };
+            updateModelStatusUI();
+            if (typeof window.showToast === "function") window.showToast({ type: "error", message: _tr("uniform.modelFallbackError") });
+          }
+        );
+      }
+    }
+    updateModelOverlay();
+  }
+
+  async function loadManifest() {
+    try {
+      const res = await fetch(MANIFEST_URL, { cache: "no-cache" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!alive) return;
+      manifest = data.models || {};
+      manifestModelKey = null;
+      syncManifestModel();
+    } catch {
+      // Keep procedural mannequin
+    }
+  }
 
   function rebuildYear(y) {
     while (yearRankG.children.length) {
@@ -449,7 +899,13 @@ export function mountUniformStudio() {
     const pal = bp.styles[state.style];
     matJacket.color.set(pal.jacket); matTrousers.color.set(pal.trousers); matShirt.color.set(pal.shirt);
     matTie.color.set(pal.tie); matCollarTrim.color.set(pal.collarTrim); matCuffTrim.color.set(pal.cuffTrim);
+    matCuffTrim.metalness = pal.cuffMetal;
     matEpBg.color.set(pal.epauletteBg); matCapCrown.color.set(pal.capCrown); matCapBand.color.set(pal.capBand);
+    matChinstrap.color.set(pal.chinstrap);
+    const isDarkStrap = matChinstrap.color.getHSL({ h: 0, s: 0, l: 0 }).l < 0.2;
+    matChinstrap.metalness = isDarkStrap ? 0.1 : 0.85;
+    matChinstrap.roughness = isDarkStrap ? 0.2 : 0.3;
+    matHelmet.color.set(pal.helmet); matPlume.color.set(pal.plume); matShoes.color.set(pal.shoes);
     matBelt.color.set(pal.belt); matSash.color.set(pal.sash); matSashTrim.color.set(pal.sashTrim);
     matSideStripe.color.set(pal.sideStripe); matHardware.color.set(pal.hardware); matHardware.metalness = pal.metalness;
 
@@ -472,11 +928,19 @@ export function mountUniformStudio() {
       texLoader.load(bp.badgeSrc, (tx) => { tx.colorSpace = THREE.SRGBColorSpace; badgeCache.set(bp.badgeSrc, tx); if (state.branch === bp.id) { matEmblem.map = tx; matEmblem.color.set("#FFFFFF"); matEmblem.metalness = 0.15; matEmblem.needsUpdate = true; } });
     }
 
-    lapelG.visible = pal.isOpenLapel; stCollarG.visible = !pal.isOpenLapel;
-    capG.visible = state.showCap; spikeG.visible = Boolean(pal.ceremonialSpike);
-    sashG.visible = state.showSash; beltG.visible = state.showSash || state.style !== "service";
-    sideStripeG.visible = pal.showSideStripe; bullionG.visible = pal.showBullion;
+    lapelG.visible = pal.collar === "lapel";
+    stCollarG.visible = pal.collar === "standing";
+    shirtCollarG.visible = pal.collar === "shirt";
+    hipPocketG.visible = pal.collar !== "shirt";
+    ribbonG.visible = pal.showRibbons;
+    capG.visible = state.showCap && pal.headgear === "peaked";
+    helmetG.visible = state.showCap && pal.headgear === "plumed";
+    sashG.visible = state.showSash;
+    beltG.visible = state.showSash || pal.showBelt;
+    sideStripeG.visible = pal.showSideStripe;
+    bullionG.visible = pal.showBullion;
     rebuildYear(state.year);
+    syncManifestModel();
     controls.autoRotate = state.autoRotate;
     applyLighting();
 
@@ -484,12 +948,21 @@ export function mountUniformStudio() {
     const brEl = document.getElementById("uniformStageBranch");
     const stEl = document.getElementById("uniformStageStyle");
     const dotEl = document.getElementById("uniformStageDot");
+    const embEl = document.getElementById("uniformStageEmblem");
     if (brEl) brEl.textContent = _tr(bp.labelKey);
     if (stEl) stEl.textContent = _tr(styleKey);
-    if (dotEl) dotEl.style.background = bp.accentColor;
+    if (bp.badgeSrc && embEl) {
+      embEl.src = bp.badgeSrc;
+      embEl.style.display = "block";
+      if (dotEl) dotEl.style.display = "none";
+    } else {
+      if (embEl) embEl.style.display = "none";
+      if (dotEl) { dotEl.style.display = "inline-block"; dotEl.style.background = bp.accentColor; }
+    }
     document.querySelectorAll("#uniformYearSeg [data-uyear]").forEach((b) => {
       b.textContent = _tr("uniform.yearShort", { n: b.getAttribute("data-uyear") });
     });
+    updateModelStatusUI();
   }
 
   function tweenCamera(preset) {
@@ -589,6 +1062,16 @@ export function mountUniformStudio() {
     grad.addColorStop(1, dark ? "#141516" : "#E6EAE4");
     ctx.fillStyle = grad; ctx.fillRect(0, 0, out.width, out.height);
     ctx.drawImage(renderer.domElement, 0, 0);
+    const pad = Math.round(out.width * 0.032);
+    const fontSize = Math.max(18, Math.round(out.width * 0.022));
+    const bp = BRANCHES[state.branch];
+    const styleKey = state.style === "white" ? "uniform.styleWhite" : state.style === "ceremonial" ? "uniform.styleCeremonial" : "uniform.styleService";
+    ctx.fillStyle = dark ? "rgba(255,255,255,0.88)" : "rgba(31,29,26,0.9)";
+    ctx.font = `700 ${fontSize}px Inter, "Noto Sans Thai", system-ui, sans-serif`;
+    ctx.fillText(`ASTREBAR · ${_tr(bp.labelKey)}`, pad, out.height - pad - fontSize * 1.1);
+    ctx.fillStyle = dark ? "rgba(255,255,255,0.58)" : "rgba(55,53,47,0.65)";
+    ctx.font = `500 ${Math.round(fontSize * 0.78)}px Inter, "Noto Sans Thai", system-ui, sans-serif`;
+    ctx.fillText(`${_tr(styleKey)}${state.nameplateText ? ` · ${state.nameplateText}` : ""}`, pad, out.height - pad);
     const a = document.createElement("a");
     a.href = out.toDataURL("image/png");
     a.download = `astrebar-uniform-${state.branch}-${state.style}.png`;
@@ -596,27 +1079,29 @@ export function mountUniformStudio() {
     if (typeof window.showToast === "function") window.showToast({ type: "success", message: _tr("uniform.snapshotDone") });
   });
 
-  // Custom .GLB import
+  // Custom .GLB import & reset
   const glbInput = document.getElementById("uniformGlbInput");
   document.getElementById("uniformGlbBtn")?.addEventListener("click", () => glbInput?.click());
+  document.getElementById("uniformResetGlbBtn")?.addEventListener("click", () => {
+    if (!customModel) return;
+    rootGroup.remove(customModel);
+    disposeObj(customModel);
+    customModel = null;
+    refreshModelVisibility();
+    updateModelStatusUI();
+  });
   glbInput?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
     const url = URL.createObjectURL(file);
     try {
-      const loader = new GLTFLoader();
-      const gltf = await loader.loadAsync(url);
-      if (customModel) rootGroup.remove(customModel);
-      customModel = gltf.scene;
-      const box = new THREE.Box3().setFromObject(customModel);
-      const sz = new THREE.Vector3(), ctr = new THREE.Vector3();
-      box.getSize(sz); box.getCenter(ctr);
-      const scale = 1.78 / Math.max(sz.y, 0.001);
-      customModel.scale.setScalar(scale);
-      customModel.position.set(-ctr.x * scale, -box.min.y * scale, -ctr.z * scale);
-      procGroup.visible = false;
+      const gltf = await getGltfLoader().loadAsync(url);
+      if (customModel) { rootGroup.remove(customModel); disposeObj(customModel); }
+      customModel = fitModel(gltf.scene, 1.78);
       rootGroup.add(customModel);
+      refreshModelVisibility();
+      updateModelStatusUI();
       tweenCamera("full");
       if (typeof window.showToast === "function") window.showToast({ type: "success", message: _tr("uniform.glbLoaded", { name: file.name }) });
     } catch {
@@ -626,8 +1111,12 @@ export function mountUniformStudio() {
     }
   });
 
+  const projVec = new THREE.Vector3();
+  let raf = 0, alive = true;
+
   applyTheme();
   syncUIAndScene();
+  loadManifest();
 
   const ro = new ResizeObserver(() => {
     const nw = Math.max(host.clientWidth, 1), nh = Math.max(host.clientHeight, 1);
@@ -638,8 +1127,6 @@ export function mountUniformStudio() {
   const themeObserver = new MutationObserver(applyTheme);
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-  const projVec = new THREE.Vector3();
-  let raf = 0, alive = true;
   const loop = (now) => {
     if (!alive) return;
     raf = requestAnimationFrame(loop);
@@ -652,7 +1139,9 @@ export function mountUniformStudio() {
     }
     controls.update();
     renderer.render(scene, camera);
-    if (state.showHotspots && !customModel) {
+    const externalActive = Boolean(customModel) || Boolean(manifestModel);
+    if (hsLayer) hsLayer.style.display = (state.showHotspots && !externalActive) ? "block" : "none";
+    if (state.showHotspots && !externalActive) {
       const cw = host.clientWidth, ch = host.clientHeight;
       for (const hs of HOTSPOTS) {
         const el = hsBtns[hs.id]; if (!el) continue;
@@ -672,6 +1161,12 @@ export function mountUniformStudio() {
     ro.disconnect();
     themeObserver.disconnect();
     controls.dispose();
+    if (customModel) { rootGroup.remove(customModel); disposeObj(customModel); customModel = null; }
+    detachManifestModel();
+    modelCache.forEach((wrap) => disposeObj(wrap));
+    modelCache.clear();
+    dracoLoader?.dispose();
+    ktx2Loader?.dispose();
     nameplateTex?.dispose();
     ribbonTex?.dispose();
     fabric.bumpMap.dispose();

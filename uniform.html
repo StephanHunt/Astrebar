@@ -89,13 +89,16 @@
         <section class="uniform-stage-card" id="uniformStageCard" aria-label="3D Uniform Studio">
           <div class="uniform-hud-top">
             <div class="uniform-stage-pill" id="uniformStagePill">
-              <span class="uniform-stage-dot" id="uniformStageDot" style="background:#6B7E3A"></span>
+              <img id="uniformStageEmblem" class="uniform-stage-emblem" alt="" style="display:none;" />
+              <span class="uniform-stage-dot" id="uniformStageDot" style="background:#8A8F96"></span>
               <span class="uniform-stage-branch" id="uniformStageBranch">AFAPS Prep</span>
               <span class="uniform-stage-sep">/</span>
               <span class="uniform-stage-style" id="uniformStageStyle">Service</span>
+              <span class="uniform-model-badge" id="uniformModelBadge" style="display:none;" data-i18n="uniform.modelReadyBadge">3D Model</span>
             </div>
             <div class="uniform-hud-actions">
               <input type="file" id="uniformGlbInput" accept=".glb,.gltf" style="display:none;" />
+              <button type="button" class="uniform-hud-btn" id="uniformResetGlbBtn" style="display:none;" data-i18n="uniform.resetMannequin">Use Built-in Mannequin</button>
               <button type="button" class="uniform-hud-btn" id="uniformGlbBtn">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 <span data-i18n="uniform.loadGlb">Load .GLB</span>
@@ -110,7 +113,14 @@
           <div class="uniform-canvas-wrap">
             <div class="uniform-canvas-host" id="uniformCanvasHost"></div>
             <div class="uniform-hotspots-layer" id="uniformHotspotsLayer"></div>
-            <div class="uniform-drag-hint" data-i18n="uniform.dragHint">Drag to rotate · Scroll to zoom</div>
+            <div class="uniform-model-loader" id="uniformModelLoader" style="display:none;" role="status" aria-live="polite">
+              <span id="uniformModelLoaderText">Loading 3D uniform...</span>
+              <div class="uniform-model-loader-bar">
+                <div class="uniform-model-loader-fill indeterminate" id="uniformModelLoaderFill"></div>
+              </div>
+            </div>
+            <div class="uniform-drag-hint" id="uniformDragHint" data-i18n="uniform.dragHint">Drag to rotate · Scroll to zoom</div>
+            <div class="uniform-model-credit" id="uniformModelCredit" style="display:none;"></div>
             <div class="uniform-hotspot-card" id="uniformHotspotCard" style="display:none;" role="dialog">
               <div class="uniform-hotspot-card-head">
                 <strong id="uniformHotspotTitle"></strong>
@@ -137,7 +147,7 @@
           <div class="uniform-ctrl-group">
             <div class="uniform-ctrl-label" data-i18n="uniform.secBranch">Academy Branch</div>
             <div class="uniform-branch-grid" id="uniformBranchGrid">
-              <button type="button" class="uniform-branch-btn active" data-ubranch="prep"><span class="uniform-branch-swatch" style="background:#6B7E3A"></span><span data-i18n="uniform.branchPrep">AFAPS Prep</span></button>
+              <button type="button" class="uniform-branch-btn active" data-ubranch="prep"><span class="uniform-branch-swatch" style="background:#8A8F96"></span><span data-i18n="uniform.branchPrep">AFAPS Prep</span></button>
               <button type="button" class="uniform-branch-btn" data-ubranch="army"><img src="/badges/army.webp" alt="" class="uniform-branch-icon"><span data-i18n="uniform.branchArmy">CRMA (Army)</span></button>
               <button type="button" class="uniform-branch-btn" data-ubranch="navy"><img src="/badges/navy.webp" alt="" class="uniform-branch-icon"><span data-i18n="uniform.branchNavy">RTNA (Navy)</span></button>
               <button type="button" class="uniform-branch-btn" data-ubranch="airforce"><img src="/badges/airforce.webp" alt="" class="uniform-branch-icon"><span data-i18n="uniform.branchAirforce">NKRAFA (Air Force)</span></button>
@@ -172,9 +182,9 @@
           <div class="uniform-ctrl-group">
             <div class="uniform-ctrl-label" data-i18n="uniform.secGear">Accessories &amp; Detail</div>
             <div class="uniform-toggle-list">
-              <label class="uniform-toggle-item"><span data-i18n="uniform.toggleCap">Peaked Cap</span><span class="switch"><input type="checkbox" id="uniformCapToggle" checked /><span class="slider"></span></span></label>
-              <label class="uniform-toggle-item"><span data-i18n="uniform.toggleSash">Ceremonial Belt &amp; Sash</span><span class="switch"><input type="checkbox" id="uniformSashToggle" /><span class="slider"></span></span></label>
-              <label class="uniform-toggle-item"><span data-i18n="uniform.toggleHotspots">Detail Hotspots</span><span class="switch"><input type="checkbox" id="uniformHotspotsToggle" checked /><span class="slider"></span></span></label>
+              <label class="uniform-toggle-item" id="uniformCapToggleLabel"><span data-i18n="uniform.toggleCap">Cap / Helmet</span><span class="switch"><input type="checkbox" id="uniformCapToggle" checked /><span class="slider"></span></span></label>
+              <label class="uniform-toggle-item" id="uniformSashToggleLabel"><span data-i18n="uniform.toggleSash">Ceremonial Belt &amp; Sash</span><span class="switch"><input type="checkbox" id="uniformSashToggle" /><span class="slider"></span></span></label>
+              <label class="uniform-toggle-item" id="uniformHotspotsToggleLabel"><span data-i18n="uniform.toggleHotspots">Detail Hotspots</span><span class="switch"><input type="checkbox" id="uniformHotspotsToggle" checked /><span class="slider"></span></span></label>
             </div>
           </div>
 
