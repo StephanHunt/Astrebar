@@ -29,7 +29,7 @@
   }
 
   function buildHomeSkeleton() {
-    const calloutRows = Array.from({ length: 4 }, () => `
+    const calloutRows = Array.from({ length: 3 }, () => `
       <div class="callout sk-callout">
         <span class="sk sk-callout-icon"></span>
         <span class="callout-body" style="display:flex;flex-direction:column;gap:8px;">
