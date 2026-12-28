@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("astrebar_theme") || "system";
+        var isDark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (isDark) {
+          document.documentElement.setAttribute("data-theme", "dark");
+          document.documentElement.style.colorScheme = "dark";
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          document.documentElement.style.colorScheme = "light";
+        }
+        var lang = localStorage.getItem("astrebar_lang");
+        if (!lang) {
+          var rawU = localStorage.getItem("astrebar_user");
+          if (rawU) lang = JSON.parse(rawU).language;
+        }
+        if (lang === "th") {
+          document.documentElement.setAttribute("lang", "th");
+          document.documentElement.classList.add("i18n-pending");
+        }
+        document.documentElement.classList.add("nav-pending");
+      } catch (e) {}
+    })();
+  </script>
+  <title>Astrebar - 3D Uniform Atelier</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="alternate icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body data-page-title="page.title.uniform">
+  <header>
+    <div class="nav-container">
+      <div class="nav-left">
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer" onclick="toggleMobileNavDrawer()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
+        <a href="index.html" class="brand" aria-label="Astrebar">
+          <svg width="18" height="26" viewBox="0 0 336 498" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="72" height="291" rx="23" fill="currentColor" />
+            <path d="M 124 0 L 143 0 L 144 1 L 146 1 L 150 4 L 151 4 L 156 9 L 158 13 L 158 15 L 159 16 L 159 20 L 160 21 L 160 159 L 155 167 L 155 169 L 146 186 L 146 188 L 140 199 L 140 201 L 134 212 L 134 214 L 125 231 L 125 233 L 119 244 L 119 246 L 109 266 L 104 272 L 104 273 L 95 282 L 93 282 L 91 280 L 89 276 L 89 274 L 88 273 L 88 17 L 89 16 L 89 14 L 91 10 L 98 3 L 104 0 L 124 0 Z" fill="currentColor" />
+            <path d="M 211 0 L 231 0 L 237 3 L 244 10 L 246 14 L 246 16 L 247 17 L 247 273 L 246 274 L 246 276 L 244 280 L 242 282 L 240 282 L 231 273 L 231 272 L 226 266 L 216 246 L 216 244 L 210 233 L 210 231 L 201 214 L 201 212 L 195 201 L 195 199 L 189 188 L 189 186 L 180 169 L 180 167 L 175 159 L 175 21 L 176 20 L 176 16 L 177 15 L 177 13 L 179 9 L 184 4 L 185 4 L 189 1 L 191 1 L 192 0 L 211 0 Z" fill="currentColor" />
+            <rect x="263" y="0" width="72" height="291" rx="23" fill="currentColor" />
+            <path d="M 167 193 L 170 193 L 174 195 L 176 197 L 181 207 L 181 209 L 190 226 L 190 228 L 195 237 L 195 239 L 203 254 L 203 256 L 214 278 L 225 291 L 226 291 L 231 296 L 232 296 L 237 300 L 247 305 L 249 305 L 266 314 L 268 314 L 279 320 L 281 320 L 292 326 L 294 326 L 311 335 L 313 335 L 315 337 L 316 337 L 319 341 L 319 349 L 315 354 L 303 360 L 301 360 L 284 369 L 282 369 L 271 375 L 269 375 L 256 382 L 254 382 L 236 391 L 234 393 L 230 395 L 217 408 L 217 409 L 213 414 L 206 428 L 206 430 L 197 447 L 197 449 L 192 458 L 192 460 L 184 475 L 184 477 L 176 493 L 171 497 L 164 497 L 159 494 L 153 482 L 153 480 L 144 463 L 144 461 L 139 452 L 139 450 L 131 435 L 131 433 L 121 413 L 116 407 L 116 406 L 107 397 L 106 397 L 102 393 L 99 392 L 97 390 L 89 386 L 87 386 L 70 377 L 68 377 L 40 363 L 38 363 L 25 356 L 21 355 L 19 353 L 18 353 L 15 347 L 15 343 L 16 342 L 16 340 L 20 336 L 28 332 L 30 332 L 58 318 L 60 318 L 75 310 L 77 310 L 90 303 L 92 303 L 96 301 L 98 299 L 101 298 L 104 295 L 105 295 L 117 283 L 117 282 L 120 279 L 121 276 L 123 274 L 125 270 L 125 268 L 134 251 L 134 249 L 140 238 L 140 236 L 156 204 L 156 202 L 158 198 L 162 194 L 167 193 Z" fill="currentColor" />
+          </svg>
+          <span>Astrebar</span>
+        </a>
+        <nav class="nav-links">
+          <a href="mock-test.html" class="nav-link" data-i18n="nav.mock">Mock Test</a>
+          <a href="practice.html" class="nav-link" data-i18n="nav.practice">Practice</a>
+          <a href="resource.html" class="nav-link" data-i18n="nav.resource">Resource</a>
+          <a href="uniform.html" class="nav-link active" data-i18n="nav.uniform">Uniform</a>
+          <a href="about.html" class="nav-link" data-i18n="nav.about">About</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <button type="button" class="btn btn-ghost nav-login-btn" onclick="openAuthModal(false)" data-i18n="nav.login">Log in</button>
+        <button type="button" class="btn btn-primary nav-join-btn" onclick="openAuthModal(true)" data-i18n="nav.join">Join for free</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="pageContent">
+    <main class="main-container uniform-page-container" id="uniformStudioRoot">
+      <div class="uniform-page-header">
+        <div>
+          <div class="uniform-eyebrow" data-i18n="uniform.eyebrow">3D UNIFORM ATELIER</div>
+          <h1 class="page-title uniform-page-title" data-i18n-html="uniform.title">Interactive <span class="highlight-yellow">3D Uniform</span> Studio.</h1>
+          <p class="page-subtitle" data-i18n="uniform.subtitle">Inspect authentic Thai Armed Forces Prep & Cadet Academy uniforms in 360° studio lighting. Customize branch, dress code, year rank, and your own 3D nameplate.</p>
+        </div>
+      </div>
+
+      <div class="uniform-studio-shell">
+        <section class="uniform-stage-card" id="uniformStageCard" aria-label="3D Uniform Studio">
+          <div class="uniform-hud-top">
+            <div class="uniform-stage-pill" id="uniformStagePill">
+              <span class="uniform-stage-dot" id="uniformStageDot" style="background:#6B7E3A"></span>
+              <span class="uniform-stage-branch" id="uniformStageBranch">AFAPS Prep</span>
+              <span class="uniform-stage-sep">/</span>
+              <span class="uniform-stage-style" id="uniformStageStyle">Service</span>
+            </div>
+            <div class="uniform-hud-actions">
+              <input type="file" id="uniformGlbInput" accept=".glb,.gltf" style="display:none;" />
+              <button type="button" class="uniform-hud-btn" id="uniformGlbBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span data-i18n="uniform.loadGlb">Load .GLB</span>
+              </button>
+              <button type="button" class="uniform-hud-btn primary" id="uniformSnapshotBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span data-i18n="uniform.snapshot">Save PNG</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="uniform-canvas-wrap">
+            <div class="uniform-canvas-host" id="uniformCanvasHost"></div>
+            <div class="uniform-hotspots-layer" id="uniformHotspotsLayer"></div>
+            <div class="uniform-drag-hint" data-i18n="uniform.dragHint">Drag to rotate · Scroll to zoom</div>
+            <div class="uniform-hotspot-card" id="uniformHotspotCard" style="display:none;" role="dialog">
+              <div class="uniform-hotspot-card-head">
+                <strong id="uniformHotspotTitle"></strong>
+                <button type="button" class="uniform-hotspot-close" id="uniformHotspotClose" aria-label="Close">✕</button>
+              </div>
+              <p id="uniformHotspotDesc"></p>
+            </div>
+          </div>
+
+          <div class="uniform-hud-bottom">
+            <div class="uniform-cam-dock" id="uniformCamDock">
+              <button type="button" class="uniform-cam-btn active" data-cam="full" data-i18n="uniform.camFull">Full Look</button>
+              <button type="button" class="uniform-cam-btn" data-cam="torso" data-i18n="uniform.camTorso">Torso</button>
+              <button type="button" class="uniform-cam-btn" data-cam="cap" data-i18n="uniform.camCap">Cap &amp; Collar</button>
+              <button type="button" class="uniform-cam-btn" data-cam="profile" data-i18n="uniform.camProfile">Side Profile</button>
+              <span class="uniform-cam-divider" aria-hidden="true"></span>
+              <button type="button" class="uniform-cam-btn" id="uniformSpinBtn" data-i18n="uniform.autoSpin">360° Spin</button>
+              <button type="button" class="uniform-cam-btn" id="uniformResetBtn" data-i18n="uniform.resetView">Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="uniform-controls-panel" id="uniformControlsPanel" aria-label="Uniform Configuration">
+          <div class="uniform-ctrl-group">
+            <div class="uniform-ctrl-label" data-i18n="uniform.secBranch">Academy Branch</div>
+            <div class="uniform-branch-grid" id="uniformBranchGrid">
+              <button type="button" class="uniform-branch-btn active" data-ubranch="prep"><span class="uniform-branch-swatch" style="background:#6B7E3A"></span><span data-i18n="uniform.branchPrep">AFAPS Prep</span></button>
+              <button type="button" class="uniform-branch-btn" data-ubranch="army"><img src="/badges/army.webp" alt="" class="uniform-branch-icon"><span data-i18n="uniform.branchArmy">CRMA (Army)</span></button>
+              <button type="button" class="uniform-branch-btn" data-ubranch="navy"><img src="/badges/navy.webp" alt="" class="uniform-branch-icon"><span data-i18n="uniform.branchNavy">RTNA (Navy)</span></button>
+              <button type="button" class="uniform-branch-btn" data-ubranch="airforce"><img src="/badges/airforce.webp" alt="" class="uniform-branch-icon"><span data-i18n="uniform.branchAirforce">NKRAFA (Air Force)</span></button>
+              <button type="button" class="uniform-branch-btn" data-ubranch="police"><img src="/badges/police.webp" alt="" class="uniform-branch-icon"><span data-i18n="uniform.branchPolice">RPCA (Police)</span></button>
+            </div>
+          </div>
+
+          <div class="uniform-ctrl-group">
+            <div class="uniform-ctrl-label" data-i18n="uniform.secStyle">Uniform Dress</div>
+            <div class="uniform-seg-3" id="uniformStyleSeg">
+              <button type="button" class="uniform-seg-btn active" data-ustyle="service" data-i18n="uniform.styleService">Service</button>
+              <button type="button" class="uniform-seg-btn" data-ustyle="white" data-i18n="uniform.styleWhite">White Dress</button>
+              <button type="button" class="uniform-seg-btn" data-ustyle="ceremonial" data-i18n="uniform.styleCeremonial">Ceremonial</button>
+            </div>
+          </div>
+
+          <div class="uniform-ctrl-group">
+            <div class="uniform-ctrl-label" data-i18n="uniform.secYear">Cadet Year</div>
+            <div class="uniform-seg-4" id="uniformYearSeg">
+              <button type="button" class="uniform-seg-btn active" data-uyear="1">Yr 1</button>
+              <button type="button" class="uniform-seg-btn" data-uyear="2">Yr 2</button>
+              <button type="button" class="uniform-seg-btn" data-uyear="3">Yr 3</button>
+              <button type="button" class="uniform-seg-btn" data-uyear="4">Yr 4</button>
+            </div>
+          </div>
+
+          <div class="uniform-ctrl-group">
+            <label class="uniform-ctrl-label" for="uniformNameplateInput" data-i18n="uniform.secNameplate">3D Nameplate</label>
+            <input id="uniformNameplateInput" type="text" class="uniform-text-input" maxlength="22" value="ASTREBAR" data-i18n-placeholder="uniform.nameplatePh" placeholder="Type your name..." />
+          </div>
+
+          <div class="uniform-ctrl-group">
+            <div class="uniform-ctrl-label" data-i18n="uniform.secGear">Accessories &amp; Detail</div>
+            <div class="uniform-toggle-list">
+              <label class="uniform-toggle-item"><span data-i18n="uniform.toggleCap">Peaked Cap</span><span class="switch"><input type="checkbox" id="uniformCapToggle" checked /><span class="slider"></span></span></label>
+              <label class="uniform-toggle-item"><span data-i18n="uniform.toggleSash">Ceremonial Belt &amp; Sash</span><span class="switch"><input type="checkbox" id="uniformSashToggle" /><span class="slider"></span></span></label>
+              <label class="uniform-toggle-item"><span data-i18n="uniform.toggleHotspots">Detail Hotspots</span><span class="switch"><input type="checkbox" id="uniformHotspotsToggle" checked /><span class="slider"></span></span></label>
+            </div>
+          </div>
+
+          <div class="uniform-ctrl-group">
+            <div class="uniform-ctrl-label" data-i18n="uniform.secMannequin">Mannequin Finish</div>
+            <div class="uniform-seg-3" id="uniformFinishSeg">
+              <button type="button" class="uniform-finish-btn active" data-ufinish="obsidian"><span class="uniform-finish-swatch" style="background:#26292E"></span><span data-i18n="uniform.finishObsidian">Obsidian</span></button>
+              <button type="button" class="uniform-finish-btn" data-ufinish="ivory"><span class="uniform-finish-swatch" style="background:#E6E1D6"></span><span data-i18n="uniform.finishIvory">Ivory</span></button>
+              <button type="button" class="uniform-finish-btn" data-ufinish="chrome"><span class="uniform-finish-swatch" style="background:#BFC8D1"></span><span data-i18n="uniform.finishChrome">Chrome</span></button>
+            </div>
+          </div>
+
+          <div class="uniform-ctrl-group">
+            <div class="uniform-ctrl-label" data-i18n="uniform.secLighting">Studio Lighting</div>
+            <div class="uniform-seg-3" id="uniformLightSeg">
+              <button type="button" class="uniform-seg-btn active" data-ulight="softbox" data-i18n="uniform.lightSoftbox">Softbox</button>
+              <button type="button" class="uniform-seg-btn" data-ulight="runway" data-i18n="uniform.lightRunway">Runway</button>
+              <button type="button" class="uniform-seg-btn" data-ulight="golden" data-i18n="uniform.lightGolden">Golden</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <footer>
+    <div data-i18n="footer.copy">© 2026 Astrebar · Uniformed service exam preparation</div>
+  </footer>
+
+  <script src="i18n.js"></script>
+  <script src="notify.js"></script>
+  <script src="auth.js"></script>
+  <script src="router.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>

@@ -41,13 +41,14 @@ function DrawerBranchBadge({ branch, lang }: { branch: ServiceBranchKey; lang: L
 	);
 }
 
-type NavKey = 'home' | 'mock' | 'practice' | 'resource' | 'about';
+type NavKey = 'home' | 'mock' | 'practice' | 'resource' | 'uniform' | 'about';
 
 const NAV_ITEMS: Array<{ key: NavKey; href: string; i18nKey: string }> = [
 	{ key: 'home', href: '/', i18nKey: 'nav.home' },
 	{ key: 'mock', href: '/mock-test', i18nKey: 'nav.mock' },
 	{ key: 'practice', href: '/practice', i18nKey: 'nav.practice' },
 	{ key: 'resource', href: '/resource', i18nKey: 'nav.resource' },
+	{ key: 'uniform', href: '/uniform', i18nKey: 'nav.uniform' },
 	{ key: 'about', href: '/about', i18nKey: 'nav.about' },
 ];
 
@@ -59,6 +60,7 @@ function resolveNavKey(pathname: string, isErrorPage: boolean): NavKey | '' {
 	if (lower === '/mock-test' || lower === '/mock-test.html') return 'mock';
 	if (lower === '/practice' || lower === '/practice.html') return 'practice';
 	if (lower === '/resource' || lower === '/resource.html') return 'resource';
+	if (lower === '/uniform' || lower === '/uniform.html') return 'uniform';
 	if (lower === '/about' || lower === '/about.html') return 'about';
 	return '';
 }

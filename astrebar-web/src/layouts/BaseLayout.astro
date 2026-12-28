@@ -11,7 +11,7 @@ import '../styles/motion-perf.css';
 interface Props {
 	title?: string;
 	pageTitleKey: string;
-	activeNav?: 'home' | 'mock' | 'practice' | 'resource' | 'about';
+	activeNav?: 'home' | 'mock' | 'practice' | 'resource' | 'uniform' | 'about';
 	errorPage?: boolean;
 }
 
@@ -118,6 +118,13 @@ const {
 							data-i18n="nav.resource"
 						>
 							Resource
+						</a>
+						<a
+							href="/uniform"
+							class:list={['nav-link', { active: activeNav === 'uniform' }]}
+							data-i18n="nav.uniform"
+						>
+							Uniform
 						</a>
 						<a
 							href="/about"

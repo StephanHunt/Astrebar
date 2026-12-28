@@ -24,6 +24,7 @@
     if (norm === "/mock-test.html") return "mock";
     if (norm === "/practice.html") return "practice";
     if (norm === "/resource.html") return "resource";
+    if (norm === "/uniform.html") return "uniform";
     if (norm === "/about.html") return "about";
     return "generic";
   }
@@ -332,11 +333,30 @@
     `;
   }
 
+  function buildUniformPageSkeleton() {
+    return `
+      <main class="main-container uniform-page-container" aria-busy="true" aria-label="Loading Uniform Studio">
+        <div class="uniform-page-header">
+          <div style="flex:1;">
+            <div class="sk sk-badge" style="width:130px;margin-bottom:8px;"></div>
+            <div class="sk sk-title" style="width:52%;"></div>
+            <div class="sk sk-subtitle"></div>
+          </div>
+        </div>
+        <div class="uniform-studio-shell">
+          <div class="sk" style="height:min(74vh,720px);min-height:540px;border-radius:14px;"></div>
+          <div class="sk" style="height:560px;border-radius:14px;"></div>
+        </div>
+      </main>
+    `;
+  }
+
   function getPageSkeleton(pageKey) {
     if (pageKey === "home") return buildHomeSkeleton();
     if (pageKey === "mock") return buildMockPageSkeleton();
     if (pageKey === "practice") return buildPracticePageSkeleton();
     if (pageKey === "resource") return buildResourcePageSkeleton();
+    if (pageKey === "uniform") return buildUniformPageSkeleton();
     if (pageKey === "about") return buildAboutPageSkeleton();
     return buildHomeSkeleton();
   }
@@ -404,6 +424,7 @@
 
   function closeOpenOverlays() {
     document.getElementById("userDropdown")?.classList.remove("show");
+    if (typeof window.destroyUniformStudio === "function") window.destroyUniformStudio();
     if (typeof window.closeMobileNavDrawer === "function") window.closeMobileNavDrawer();
     if (typeof closeNotificationMenu === "function") closeNotificationMenu();
     if (typeof closeViewerModal === "function" && document.getElementById("viewerModal")?.classList.contains("open")) {
