@@ -236,10 +236,10 @@ export default function MobileNavDrawerIsland() {
 							transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
 						>
 							<div className="mobile-drawer-header">
-								<a href="/" className="mobile-drawer-brand" onClick={() => setOpen(false)}>
+								<div className="mobile-drawer-brand">
 									<BrandSvg width={15} height={22} />
 									<span>{t('nav.menu', undefined, lang)}</span>
-								</a>
+								</div>
 								<button
 									type="button"
 									className="mobile-drawer-close"
@@ -305,7 +305,7 @@ export default function MobileNavDrawerIsland() {
 							{!isErrorPage && (
 								<div className="mobile-drawer-footer">
 									{!user ? (
-										<>
+										<div className="mobile-drawer-auth-row">
 											<button
 												type="button"
 												className="btn btn-outline mobile-drawer-cta"
@@ -326,7 +326,7 @@ export default function MobileNavDrawerIsland() {
 											>
 												{t('nav.join', undefined, lang)}
 											</button>
-										</>
+										</div>
 									) : (
 										<>
 											<div className="mobile-drawer-user">

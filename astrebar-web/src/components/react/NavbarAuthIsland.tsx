@@ -116,6 +116,7 @@ export default function NavbarAuthIsland() {
 
 	const dropdownRef = useRef<HTMLDivElement>(null);
 	const countryWrapRef = useRef<HTMLDivElement>(null);
+	const contentPaneRef = useRef<HTMLDivElement>(null);
 
 	const restorePending2fa = (email?: string) => {
 		if (!email || typeof window === 'undefined') return;
@@ -369,16 +370,25 @@ export default function NavbarAuthIsland() {
 		if (anyOpen) {
 			const sw = window.innerWidth - document.documentElement.clientWidth;
 			document.body.style.paddingRight = sw > 0 ? `${sw}px` : '';
+			document.documentElement.classList.add('modal-open');
 			document.body.classList.add('modal-open');
 		} else {
+			document.documentElement.classList.remove('modal-open');
 			document.body.classList.remove('modal-open');
 			document.body.style.paddingRight = '';
 		}
 		return () => {
+			document.documentElement.classList.remove('modal-open');
 			document.body.classList.remove('modal-open');
 			document.body.style.paddingRight = '';
 		};
 	}, [authOpen, accountOpen, branchOnboardOpen]);
+
+	useEffect(() => {
+		if (contentPaneRef.current) {
+			contentPaneRef.current.scrollTop = 0;
+		}
+	}, [accountTab]);
 
 	const handleSignedInUser = (u: PublicUser, returnTo?: string) => {
 		const activeLang = u.language === 'th' || u.language === 'en' ? u.language : getActiveLang();
@@ -847,9 +857,26 @@ export default function NavbarAuthIsland() {
 		setAccountOpen(true);
 	};
 
+	const selectAccountTheme = (next: ThemeMode) => {
+		applyTheme(next);
+		if (user) {
+			fetch('/api/user/settings', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ theme: next }),
+			})
+				.then((r) => {
+					if (r.status === 401) handleSessionExpired();
+				})
+				.catch(() => {});
+		}
+	};
+
 	const totalFocusMins = (progress?.focusSessions || []).reduce((s, f) => s + (f.durationMinutes || 0), 0);
 	const completedCount = Object.keys(progress?.completedMocks || {}).length;
 	const streak = computeStreak(progress?.studyDates || []);
+	const mistakesCount = (progress?.mistakes || []).length;
 
 	return (
 		<MotionProvider>
@@ -1289,23 +1316,27 @@ export default function NavbarAuthIsland() {
 								<div className="account-sidebar">
 									<button type="button" className={`account-tab-btn ${accountTab === 'personal' ? 'active' : ''}`} onClick={() => setAccountTab('personal')}>
 										<svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-										<span>{t('acc.tabPersonal', undefined, lang)}</span>
+										<span className="account-tab-label-full">{t('acc.tabPersonal', undefined, lang)}</span>
+										<span className="account-tab-label-short">{t('acc.tabPersonalShort', undefined, lang)}</span>
 									</button>
 									<button type="button" className={`account-tab-btn ${accountTab === 'security' ? 'active' : ''}`} onClick={() => setAccountTab('security')}>
 										<svg viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-										<span>{t('acc.tabSecurity', undefined, lang)}</span>
+										<span className="account-tab-label-full">{t('acc.tabSecurity', undefined, lang)}</span>
+										<span className="account-tab-label-short">{t('acc.tabSecurityShort', undefined, lang)}</span>
 									</button>
 									<button type="button" className={`account-tab-btn ${accountTab === 'progress' ? 'active' : ''}`} onClick={() => setAccountTab('progress')}>
 										<svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
-										<span>{t('acc.tabProgress', undefined, lang)}</span>
+										<span className="account-tab-label-full">{t('acc.tabProgress', undefined, lang)}</span>
+										<span className="account-tab-label-short">{t('acc.tabProgressShort', undefined, lang)}</span>
 									</button>
 									<button type="button" className={`account-tab-btn ${accountTab === 'settings' ? 'active' : ''}`} onClick={() => setAccountTab('settings')}>
 										<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
-										<span>{t('acc.tabSettings', undefined, lang)}</span>
+										<span className="account-tab-label-full">{t('acc.tabSettings', undefined, lang)}</span>
+										<span className="account-tab-label-short">{t('acc.tabSettingsShort', undefined, lang)}</span>
 									</button>
 								</div>
 
-								<div className="account-content-pane">
+								<div className="account-content-pane" ref={contentPaneRef}>
 									{accountTab === 'personal' && (
 										<div className="account-tab-panel active">
 											<h3 className="panel-title">{t('acc.personalTitle', undefined, lang)}</h3>
@@ -1351,14 +1382,27 @@ export default function NavbarAuthIsland() {
 												</div>
 
 												<div className="form-group">
-													<label>{t('acc.branchLabel', undefined, lang)}</label>
+													<div className="branch-label-row">
+														<label>{t('acc.branchLabel', undefined, lang)}</label>
+														{profileBranch && (
+															<button
+																type="button"
+																className="branch-clear-btn"
+																onClick={() => setProfileBranch('')}
+															>
+																{t('acc.branchClear', undefined, lang)}
+															</button>
+														)}
+													</div>
 													<div className="branch-selector-grid">
 														{BRANCHES.map((b) => (
 															<button
 																key={b.id}
 																type="button"
+																data-branch={b.id}
+																aria-pressed={profileBranch === b.id}
 																className={`branch-option-card ${profileBranch === b.id ? 'active' : ''}`}
-																onClick={() => setProfileBranch(b.id)}
+																onClick={() => setProfileBranch((prev) => (prev === b.id ? '' : b.id))}
 															>
 																<span className="branch-option-dot">
 																	<img src={b.img} alt="" className="branch-option-emblem" decoding="async" />
@@ -1470,15 +1514,15 @@ export default function NavbarAuthIsland() {
 													{phoneOtpStep && (
 														<div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
 															<span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{phoneOtpHint}</span>
-															<div style={{ display: 'flex', gap: 8 }}>
-																<input type="text" inputMode="numeric" maxLength={6} value={phoneOtpCode} onChange={(e) => setPhoneOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" />
+															<div className="phone-otp-input-row">
+																<input type="text" className="phone-otp-input" inputMode="numeric" maxLength={6} value={phoneOtpCode} onChange={(e) => setPhoneOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" />
 																<button type="button" className="btn btn-primary btn-sm" onClick={verifyPhoneOtp}>Verify</button>
 															</div>
 														</div>
 													)}
 												</div>
 
-												<button type="submit" className="btn btn-primary">{t('acc.savePersonalBtn', undefined, lang)}</button>
+												<button type="submit" className="btn btn-primary account-submit-btn">{t('acc.savePersonalBtn', undefined, lang)}</button>
 											</form>
 										</div>
 									)}
@@ -1487,18 +1531,22 @@ export default function NavbarAuthIsland() {
 										<div className="account-tab-panel active">
 											<h3 className="panel-title">{t('dash.title', undefined, lang)}</h3>
 											<p className="panel-desc">{t('dash.subtitle', undefined, lang)}</p>
-											<div className="about-stats-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-												<div className="about-stat-card">
-													<div className="about-stat-value">{completedCount} / 31</div>
-													<div className="about-stat-label">{t('dash.mocksCompleted', undefined, lang)}</div>
+											<div className="acc-progress-stats">
+												<div className="acc-progress-card">
+													<div className="acc-progress-val">{completedCount} / 31</div>
+													<div className="acc-progress-lbl">{t('dash.mocksCompleted', undefined, lang)}</div>
 												</div>
-												<div className="about-stat-card">
-													<div className="about-stat-value">{totalFocusMins}m</div>
-													<div className="about-stat-label">{t('dash.focusTime', undefined, lang)}</div>
+												<div className="acc-progress-card">
+													<div className="acc-progress-val">{totalFocusMins}m</div>
+													<div className="acc-progress-lbl">{t('dash.focusTime', undefined, lang)}</div>
 												</div>
-												<div className="about-stat-card">
-													<div className="about-stat-value">{streak}d</div>
-													<div className="about-stat-label">{t('dash.studyStreak', undefined, lang)}</div>
+												<div className="acc-progress-card">
+													<div className="acc-progress-val">{streak}d</div>
+													<div className="acc-progress-lbl">{t('dash.studyStreak', undefined, lang)}</div>
+												</div>
+												<div className="acc-progress-card">
+													<div className="acc-progress-val">{mistakesCount}</div>
+													<div className="acc-progress-lbl">{t('dash.mistakesReview', undefined, lang)}</div>
 												</div>
 											</div>
 										</div>
@@ -1508,51 +1556,80 @@ export default function NavbarAuthIsland() {
 										<div className="account-tab-panel active">
 											<h3 className="panel-title">{t('acc.securityTitle', undefined, lang)}</h3>
 											<p className="panel-desc">{t('acc.securityDesc', undefined, lang)}</p>
-											<form onSubmit={changePassword} style={{ marginBottom: 20 }}>
-												{user.has_password === false ? (
-													<p className="form-hint" style={{ marginBottom: 10 }}>
-														{t('auth.setPasswordHint', undefined, lang)}
-													</p>
-												) : (
-													<div className="form-group">
-														<label>{t('acc.currentPwdLabel', undefined, lang)}</label>
-														<input type="password" autoComplete="current-password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} required />
-													</div>
-												)}
-												<div className="form-group">
-													<label>{t('acc.newPwdLabel', undefined, lang)}</label>
-													<input type="password" autoComplete="new-password" minLength={6} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required />
-												</div>
-												<div className="form-group">
-													<label>{t('auth.confirmNewPwdLabel', undefined, lang)}</label>
-													<input type="password" autoComplete="new-password" minLength={6} value={confirmNewPwd} onChange={(e) => setConfirmNewPwd(e.target.value)} required />
-												</div>
-												<button type="submit" className="btn btn-primary btn-sm">{t('acc.updatePwdBtn', undefined, lang)}</button>
-											</form>
 
-											<div style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-												<h4 style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>{t('acc.twoFaTitle', undefined, lang)}</h4>
-												{user.two_factor_enabled ? (
-													<button type="button" className="btn btn-outline btn-sm" onClick={disable2fa}>{t('acc.twoFaDisableBtn', undefined, lang)}</button>
-												) : twoFaSetupQr ? (
-													<div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-														<img src={twoFaSetupQr} alt="2FA QR" style={{ width: 160, height: 160, borderRadius: 6, background: '#fff', padding: 6 }} />
-														<code style={{ fontSize: 13 }}>{twoFaSetupSecret}</code>
-														<div style={{ display: 'flex', gap: 8 }}>
-															<input type="text" inputMode="numeric" maxLength={6} value={twoFaSetupCode} onChange={(e) => setTwoFaSetupCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" />
+											<div className="security-card">
+												<div className="security-card-header">
+													<div>
+														<h4 className="security-card-title">{t('acc.changePwdTitle', undefined, lang)}</h4>
+														<p className="security-card-desc">{t('acc.changePwdDesc', undefined, lang)}</p>
+													</div>
+												</div>
+												<form onSubmit={changePassword} style={{ marginTop: 12 }}>
+													{user.has_password === false ? (
+														<p className="form-hint" style={{ marginBottom: 10 }}>
+															{t('auth.setPasswordHint', undefined, lang)}
+														</p>
+													) : (
+														<div className="form-group">
+															<label>{t('acc.currentPwdLabel', undefined, lang)}</label>
+															<input type="password" autoComplete="current-password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} required />
+														</div>
+													)}
+													<div className="form-group">
+														<label>{t('acc.newPwdLabel', undefined, lang)}</label>
+														<input type="password" autoComplete="new-password" minLength={6} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required />
+													</div>
+													<div className="form-group">
+														<label>{t('auth.confirmNewPwdLabel', undefined, lang)}</label>
+														<input type="password" autoComplete="new-password" minLength={6} value={confirmNewPwd} onChange={(e) => setConfirmNewPwd(e.target.value)} required />
+													</div>
+													<button type="submit" className="btn btn-primary account-submit-btn">{t('acc.updatePwdBtn', undefined, lang)}</button>
+												</form>
+											</div>
+
+											<div className="security-card">
+												<div className="security-card-header">
+													<div>
+														<div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+															<h4 className="security-card-title" style={{ marginBottom: 0 }}>{t('acc.twoFaTitle', undefined, lang)}</h4>
+															<span className={`badge ${user.two_factor_enabled ? 'badge-success' : ''}`}>
+																{t(user.two_factor_enabled ? 'acc.twoFaActive' : 'acc.twoFaDisabled', undefined, lang)}
+															</span>
+														</div>
+														<p className="security-card-desc" style={{ marginTop: 4 }}>{t('acc.twoFaDesc', undefined, lang)}</p>
+													</div>
+													{user.two_factor_enabled ? (
+														<button type="button" className="btn btn-outline btn-sm" onClick={disable2fa}>{t('acc.twoFaDisableBtn', undefined, lang)}</button>
+													) : !twoFaSetupQr ? (
+														<button type="button" className="btn btn-primary btn-sm" onClick={start2faSetup}>{t('acc.twoFaSetupBtn', undefined, lang)}</button>
+													) : null}
+												</div>
+												{!user.two_factor_enabled && twoFaSetupQr && (
+													<div className="two-fa-setup-box">
+														<div className="qr-code-wrapper">
+															<div className="qr-code-graphic">
+																<img src={twoFaSetupQr} alt="2FA QR" />
+															</div>
+															<code className="secret-key-badge">{twoFaSetupSecret}</code>
+														</div>
+														<div className="two-fa-verify-row">
+															<input type="text" id="twoFaCodeInput" inputMode="numeric" maxLength={6} value={twoFaSetupCode} onChange={(e) => setTwoFaSetupCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" />
 															<button type="button" className="btn btn-primary btn-sm" onClick={verify2faSetup}>{t('acc.twoFaVerifyBtn', undefined, lang)}</button>
 															<button type="button" className="btn btn-outline btn-sm" onClick={clearPending2fa}>{t('mock.cancel', undefined, lang)}</button>
 														</div>
 													</div>
-												) : (
-													<button type="button" className="btn btn-primary btn-sm" onClick={start2faSetup}>{t('acc.twoFaSetupBtn', undefined, lang)}</button>
 												)}
 											</div>
 
-											<div className="auth-security-divider-row">
-												<button type="button" className="btn btn-outline btn-sm" onClick={signOutOtherDevices}>
-													{t('auth.signOutAllBtn', undefined, lang)}
-												</button>
+											<div className="security-card">
+												<div className="security-card-header">
+													<div>
+														<h4 className="security-card-title">{t('auth.signOutAllBtn', undefined, lang)}</h4>
+													</div>
+													<button type="button" className="btn btn-outline btn-sm" onClick={signOutOtherDevices}>
+														{t('auth.signOutAllBtn', undefined, lang)}
+													</button>
+												</div>
 											</div>
 										</div>
 									)}
@@ -1563,18 +1640,65 @@ export default function NavbarAuthIsland() {
 											<p className="panel-desc">{t('acc.settingsDesc', undefined, lang)}</p>
 											<div className="form-group">
 												<label>{t('acc.languageLabel', undefined, lang)}</label>
-												<select value={lang} onChange={(e) => setAppLanguage(e.target.value as Lang)}>
-													<option value="en">English</option>
-													<option value="th">ภาษาไทย</option>
-												</select>
+												<div className="lang-selector-grid">
+													<button
+														type="button"
+														className={`lang-option-card ${lang === 'en' ? 'active' : ''}`}
+														aria-pressed={lang === 'en'}
+														onClick={() => setAppLanguage('en')}
+													>
+														<span>English</span>
+													</button>
+													<button
+														type="button"
+														className={`lang-option-card ${lang === 'th' ? 'active' : ''}`}
+														aria-pressed={lang === 'th'}
+														onClick={() => setAppLanguage('th')}
+													>
+														<span>ภาษาไทย</span>
+													</button>
+												</div>
 											</div>
 											<div className="form-group">
 												<label>{t('acc.themeLabel', undefined, lang)}</label>
-												<select value={theme} onChange={(e) => applyTheme(e.target.value as ThemeMode)}>
-													<option value="system">{t('acc.themeSystem', undefined, lang)}</option>
-													<option value="light">{t('acc.themeLight', undefined, lang)}</option>
-													<option value="dark">{t('acc.themeDark', undefined, lang)}</option>
-												</select>
+												<div className="theme-selector-grid">
+													<button
+														type="button"
+														className={`theme-option-card ${theme === 'light' ? 'active' : ''}`}
+														aria-pressed={theme === 'light'}
+														onClick={() => selectAccountTheme('light')}
+													>
+														<svg viewBox="0 0 24 24" aria-hidden="true">
+															<circle cx="12" cy="12" r="5" />
+															<path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+														</svg>
+														<span className="theme-option-name">{t('acc.themeLight', undefined, lang)}</span>
+													</button>
+													<button
+														type="button"
+														className={`theme-option-card ${theme === 'dark' ? 'active' : ''}`}
+														aria-pressed={theme === 'dark'}
+														onClick={() => selectAccountTheme('dark')}
+													>
+														<svg viewBox="0 0 24 24" aria-hidden="true">
+															<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+														</svg>
+														<span className="theme-option-name">{t('acc.themeDark', undefined, lang)}</span>
+													</button>
+													<button
+														type="button"
+														className={`theme-option-card ${theme === 'system' ? 'active' : ''}`}
+														aria-pressed={theme === 'system'}
+														onClick={() => selectAccountTheme('system')}
+													>
+														<svg viewBox="0 0 24 24" aria-hidden="true">
+															<rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+															<line x1="8" y1="21" x2="16" y2="21" />
+															<line x1="12" y1="17" x2="12" y2="21" />
+														</svg>
+														<span className="theme-option-name">{t('acc.themeSystem', undefined, lang)}</span>
+													</button>
+												</div>
 											</div>
 										</div>
 									)}
@@ -1619,8 +1743,10 @@ export default function NavbarAuthIsland() {
 									<button
 										key={b.id}
 										type="button"
+										data-branch={b.id}
+										aria-pressed={branchOnboardChoice === b.id}
 										className={`branch-option-card branch-onboard-card ${branchOnboardChoice === b.id ? 'active' : ''}`}
-										onClick={() => setBranchOnboardChoice(b.id)}
+										onClick={() => setBranchOnboardChoice((prev) => (prev === b.id ? '' : b.id))}
 									>
 										<span className="branch-option-dot">
 											<img src={b.img} alt="" className="branch-option-emblem" decoding="async" />

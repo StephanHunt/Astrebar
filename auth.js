@@ -1706,29 +1706,33 @@ function injectAccountSettingsModal() {
             <h2 style="font-size:18px; font-weight:800; letter-spacing:-0.02em;" data-i18n="acc.title">Account & Preferences</h2>
             <p style="font-size:12px; color:var(--text-muted);" data-i18n="acc.subtitle">Manage your profile, security, and learning experience.</p>
           </div>
-          <button class="btn btn-ghost" onclick="closeSettingsModal()" style="font-size:16px;">✕</button>
+          <button type="button" class="btn btn-ghost modal-close-btn" onclick="closeSettingsModal()" aria-label="Close" style="font-size:16px;">✕</button>
         </div>
 
         <div class="account-modal-body">
           <div class="account-sidebar">
             <button class="account-tab-btn active" id="tabBtn-personal" onclick="switchSettingsTab('personal')">
               <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-              <span data-i18n="acc.tabPersonal">Personal Information</span>
+              <span class="account-tab-label-full" data-i18n="acc.tabPersonal">Personal Information</span>
+              <span class="account-tab-label-short" data-i18n="acc.tabPersonalShort">Profile</span>
             </button>
 
             <button class="account-tab-btn" id="tabBtn-security" onclick="switchSettingsTab('security')">
               <svg viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span data-i18n="acc.tabSecurity">Security</span>
+              <span class="account-tab-label-full" data-i18n="acc.tabSecurity">Security</span>
+              <span class="account-tab-label-short" data-i18n="acc.tabSecurityShort">Security</span>
             </button>
 
             <button class="account-tab-btn" id="tabBtn-progress" onclick="switchSettingsTab('progress')">
               <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-              <span data-i18n="acc.tabProgress">Study Progress</span>
+              <span class="account-tab-label-full" data-i18n="acc.tabProgress">Study Progress</span>
+              <span class="account-tab-label-short" data-i18n="acc.tabProgressShort">Progress</span>
             </button>
 
             <button class="account-tab-btn" id="tabBtn-settings" onclick="switchSettingsTab('settings')">
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              <span data-i18n="acc.tabSettings">Settings</span>
+              <span class="account-tab-label-full" data-i18n="acc.tabSettings">Settings</span>
+              <span class="account-tab-label-short" data-i18n="acc.tabSettingsShort">Settings</span>
             </button>
           </div>
 
@@ -1764,7 +1768,10 @@ function injectAccountSettingsModal() {
                 </div>
 
                 <div class="form-group">
-                  <label data-i18n="acc.branchLabel">Service Badge</label>
+                  <div class="branch-label-row">
+                    <label data-i18n="acc.branchLabel">Service Badge</label>
+                    <button type="button" id="branchClearBtn" class="branch-clear-btn" onclick="clearServiceBranch()" data-i18n="acc.branchClear" style="display:none;">Clear badge</button>
+                  </div>
                   <div class="branch-selector-grid" id="branchSelectorGrid">
                     <button type="button" class="branch-option-card" data-branch="army" onclick="selectServiceBranch('army')">
                       <span class="branch-option-dot"><img src="/badges/army.webp" alt="" class="branch-option-emblem" decoding="async"></span>
@@ -1843,7 +1850,7 @@ function injectAccountSettingsModal() {
                 </div>
 
                 <div style="margin-top:24px;">
-                  <button type="submit" class="btn btn-primary" data-i18n="acc.savePersonalBtn">Save Personal Information</button>
+                  <button type="submit" class="btn btn-primary account-submit-btn" data-i18n="acc.savePersonalBtn">Save Personal Information</button>
                 </div>
               </form>
             </div>
@@ -1880,7 +1887,7 @@ function injectAccountSettingsModal() {
                     <input type="password" id="confirmPassword" placeholder="Repeat new password" data-i18n-placeholder="acc.confirmPwdPh" required>
                   </div>
 
-                  <button type="submit" class="btn btn-primary" style="margin-top:6px;" data-i18n="acc.updatePwdBtn">Update Password</button>
+                  <button type="submit" class="btn btn-primary account-submit-btn" style="margin-top:6px;" data-i18n="acc.updatePwdBtn">Update Password</button>
                 </form>
               </div>
 
@@ -1919,7 +1926,7 @@ function injectAccountSettingsModal() {
                   </div>
 
                   <div style="font-weight:700; font-size:14px; margin-top:14px; margin-bottom:6px;" data-i18n="acc.twoFaStep2">Step 2: Enter 6-digit Code</div>
-                  <div style="display:flex; gap:10px; max-width:340px;">
+                  <div class="two-fa-verify-row" style="max-width:340px;">
                     <input type="text" id="twoFaCodeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="font-family:monospace; font-size:18px; letter-spacing:0.25em; text-align:center;" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6)" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmEnable2FA();}">
                     <button type="button" class="btn btn-primary" onclick="confirmEnable2FA()" data-i18n="acc.twoFaVerifyBtn">Verify & Enable</button>
                   </div>
@@ -2181,8 +2188,15 @@ function updateServiceBranchUI(user = getCurrentUser()) {
   const _t = (k, v) => (typeof t === "function" ? t(k, v) : k);
 
   document.querySelectorAll("#branchSelectorGrid .branch-option-card").forEach((card) => {
-    card.classList.toggle("active", card.getAttribute("data-branch") === branch);
+    const isActive = card.getAttribute("data-branch") === branch;
+    card.classList.toggle("active", isActive);
+    card.setAttribute("aria-pressed", isActive ? "true" : "false");
   });
+
+  const clearBtn = document.getElementById("branchClearBtn");
+  if (clearBtn) {
+    clearBtn.style.display = branch ? "inline-flex" : "none";
+  }
 
   const badgesWrap = document.getElementById("profileIdentityBadges");
   if (badgesWrap) {
@@ -2204,6 +2218,13 @@ function selectServiceBranch(branchKey) {
   if (!requested) return;
 
   pendingProfileBranch = requested === currentDraft ? "" : requested;
+  updateServiceBranchUI(user);
+}
+
+function clearServiceBranch() {
+  const user = getCurrentUser();
+  if (!user) return;
+  pendingProfileBranch = "";
   updateServiceBranchUI(user);
 }
 
@@ -2276,7 +2297,9 @@ function injectBranchOnboardingModal() {
 
 function syncBranchOnboardingSelectionUI() {
   document.querySelectorAll("#branchOnboardingList .branch-onboard-card").forEach((card) => {
-    card.classList.toggle("active", card.getAttribute("data-branch") === pendingOnboardingBranch);
+    const isActive = card.getAttribute("data-branch") === pendingOnboardingBranch;
+    card.classList.toggle("active", isActive);
+    card.setAttribute("aria-pressed", isActive ? "true" : "false");
   });
   const confirmBtn = document.getElementById("branchOnboardConfirmBtn");
   if (confirmBtn) {
@@ -2951,8 +2974,10 @@ function renderMobileNavDrawer() {
     } else {
       footerHtml = `
         <div class="mobile-drawer-footer">
-          <button type="button" class="btn btn-outline mobile-drawer-cta" onclick="closeMobileNavDrawer(); openAuthModal(false);">${escapeDrawerHtml(_t("nav.login"))}</button>
-          <button type="button" class="btn btn-primary mobile-drawer-cta" onclick="closeMobileNavDrawer(); openAuthModal(true);">${escapeDrawerHtml(_t("nav.join"))}</button>
+          <div class="mobile-drawer-auth-row">
+            <button type="button" class="btn btn-outline mobile-drawer-cta" onclick="closeMobileNavDrawer(); openAuthModal(false);">${escapeDrawerHtml(_t("nav.login"))}</button>
+            <button type="button" class="btn btn-primary mobile-drawer-cta" onclick="closeMobileNavDrawer(); openAuthModal(true);">${escapeDrawerHtml(_t("nav.join"))}</button>
+          </div>
         </div>
       `;
     }
@@ -2960,10 +2985,10 @@ function renderMobileNavDrawer() {
 
   drawer.innerHTML = `
     <div class="mobile-drawer-header">
-      <a href="/index.html" class="mobile-drawer-brand" onclick="closeMobileNavDrawer()">
+      <div class="mobile-drawer-brand">
         ${brandMark}
         <span>${escapeDrawerHtml(_t("nav.menu"))}</span>
-      </a>
+      </div>
       <button type="button" class="mobile-drawer-close" onclick="closeMobileNavDrawer()" aria-label="${escapeDrawerHtml(_t("nav.closeMenu"))}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
