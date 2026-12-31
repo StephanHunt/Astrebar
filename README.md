@@ -1,3 +1,11 @@
+<div align="center">
+
+<img width="1920" height="1080" alt="App Banner" src="https://github.com/user-attachments/assets/d203e947-c7f0-4a3e-a669-972a22917938" alt="CosmicFiles" width="100%" />
+
+<br /><br />
+
+<div align="left">
+
 # ASTREBAR
 Astrebar is an online exam-preparation platform specializing in Armed Forces Academies Preparatory School entrance examinations (CRMA, Naval, Air Force, and Royal Police Cadet).
 
