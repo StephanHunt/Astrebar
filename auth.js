@@ -2932,7 +2932,6 @@ function renderMobileNavDrawer() {
     { href: "/mock-test.html", norm: "/mock-test.html", label: _t("nav.mock") },
     { href: "/practice.html", norm: "/practice.html", label: _t("nav.practice") },
     { href: "/resource.html", norm: "/resource.html", label: _t("nav.resource") },
-    { href: "/uniform.html", norm: "/uniform.html", label: _t("nav.uniform") },
     { href: "/about.html", norm: "/about.html", label: _t("nav.about") },
   ];
 

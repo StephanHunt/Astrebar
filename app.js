@@ -2581,13 +2581,6 @@ function initAstrebarPage(_pageKey, opts = {}) {
   if (document.getElementById("resourceBranchTabs")) {
     syncResourceBranchWithUser();
   }
-  if (document.getElementById("uniformStudioRoot")) {
-    import("/uniform-studio.js")
-      .then((m) => m.mountUniformStudio && m.mountUniformStudio())
-      .catch(() => {});
-  } else if (typeof window.destroyUniformStudio === "function") {
-    window.destroyUniformStudio();
-  }
   initPersistentTimer();
 }
 

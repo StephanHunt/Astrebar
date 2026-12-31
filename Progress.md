@@ -1,6 +1,6 @@
 # Progress.md — Astrebar Website Development Status
 
-> **Last Updated:** 2026-12-22  
+> **Last Updated:** 2026-12-31  
 > **Runtime:** `node server.js` → `http://localhost:3000` (MySQL optional; currently running cleanly with local JSON fallback + live Discord Gateway auto-role listener)  
 > **Project Guide:** See `agents.md` for architecture, theme tokens, design conventions, and rules.
 
@@ -79,6 +79,7 @@ The **Astrebar** web platform is **functional end-to-end** across all core pages
 
 ## 4. Notable Decisions & Reverted Experiments
 
+- **3D Uniform Atelier Page (Removed 2026-12-31):** The unused 3D Uniform Atelier / Dressing Room page (`/uniform` & `uniform.html`), its procedural scene/presets, GLB manifest directories (`models/uniforms/`, `astrebar-web/public/models/uniforms/`), navigation links, i18n keys, CSS blocks, and `three` / `@types/three` dependencies were removed completely per user request because the page is unused and consumes resources.
 - **Custom Astrebar-Rewritten PDFs (Reverted):** An earlier iteration generated custom Astrebar-branded PDFs to replace the third-party PDFs. The user reviewed the output and decided to **keep the original 75 exam PDFs instead**. All `pdfs/astrebar-*.pdf` files and generator scripts were removed, and `mock_tests_data.json` + `database.sql` were restored cleanly to the original 75 entries. **Do not regenerate or replace the original PDFs unless the user asks.**
 
 ---
@@ -116,11 +117,6 @@ The **Astrebar** web platform is **functional end-to-end** across all core pages
   - Added clean mobile/portrait-tablet (`≤ 768px`) single-row top navbar (`[≡]` bordered hamburger button + compact Astrebar logo + wordmark with `aria-label="Astrebar"` on the left; `Log in` button removed on mobile since it's in the drawer, keeping only the compact avatar pill when logged in) and left slide-out drawer with a non-clickable `MENU` header (`<div>`), close (`✕`) button, 5 navigation links with Pistachio Green (`#93C572`) active bar, EN/TH language & Light/Dark theme toggles, and pinned footer CTAs (side-by-side 2-column `Log in` / `Join for free` row via `.mobile-drawer-auth-row`, or user summary + `Account & Preferences` + `Log out`).
   - Removed the `Your Account` callout card from the bottom of the Home page (`index.astro`, `index.html`) and updated the Home skeleton row count to 3 (`router.js`).
   - Removed conflicting `.nav-*` wrapping rules in `astrebar-web/src/styles/motion-perf.css` (`@media (max-width: 820px)`) so the single-row mobile navbar stays consistent across both `astrebar-web/` (`MobileNavDrawerIsland.tsx`, `BaseLayout.astro`, `astrebar.css`) and the root vanilla site (all 6 HTML pages, `auth.js`, `styles.css`).
-- [x] **3D Uniform Atelier Page (`/uniform` & `uniform.html`, 2026-12-28):**
-  - Added interactive **Uniform** (`เครื่องแบบ`) 3D studio showcase powered by Three.js (strictly client-only dynamic import so `0` bytes enter the Cloudflare Worker SSR bundle) across both `astrebar-web/` (`uniform.astro`, `UniformStudioIsland.tsx`, `uniform-scene.ts`, `uniform-presets.ts`) and root vanilla site (`uniform.html`, `uniform-studio.js` via `esm.sh`).
-  - Calibrated all **15 uniform presets** (`5 branches × 3 dress styles`) to real-world Thai cadet uniform regulations: **AFAPS Prep** (white fold-collar shirt + khaki-green trousers + grey peaked cap; white dress; white/black full dress), **CRMA Army** (khaki-green lapel dress; white dress; Royal Guard red wool tunic with black velvet collar/cuffs + white spiked helmet & black plume), **RTNA Navy** (khaki fold-collar shirt + khaki cap with gold chinstrap; white dress with white shoes; full dress), **NKRAFA Air Force** (grey lapel dress; white dress; Royal Guard blue tunic + plumed helmet with light-blue plume), and **RPCA Police** (khaki/white/ceremonial dress with signature crimson-silver shoulder boards & silver buttons/trim).
-  - Added per-uniform photorealistic **`.glb` manifest loading pipeline** (`/models/uniforms/manifest.json` + authoring guide `models/uniforms/README.md`) with **Draco + KTX2 + Meshopt** decoders, live download progress bar, automatic bounding-box scaling/grounding (`1.78 m`), optional `Cap` node toggle, 3D nameplate & Year 1–4 rank `anchors` overlays, CC-BY `credit` badge, and graceful fallback to the regulation mannequin when no `.glb` is registered.
-  - Added `Uniform` to desktop navbar & mobile drawer everywhere and synced 56 EN/TH keys (`i18n.ts` / `i18n.js` 100% parity).
 - [x] **Mobile Account & Preferences Sheet Redesign & Unselect Service Badge (2026-12-28):**
   - Upgraded the Account & Preferences modal on mobile (`≤ 768px`) to a bottom sheet with a grab handle, 4-column segmented icon tabs with short EN/TH labels (`acc.tab*Short`), 2×2 tactile service badge tiles, 16px touch-friendly inputs, full-width primary submit/OTP actions, 2×2 Study Progress stat cards (with Mistakes count), and visual Language/Theme selector cards in Settings.
   - Added unselect / clear service badge support (`Clear badge` / `ล้างป้าย` button via `.branch-clear-btn` + tap-selected-badge-again toggle + `aria-pressed`) across both `astrebar-web/` (`NavbarAuthIsland.tsx`, `astrebar.css`, `i18n.ts`) and root vanilla site (`auth.js`, `styles.css`, `i18n.js`), and removed conflicting `!important` Account modal overrides from `motion-perf.css`.

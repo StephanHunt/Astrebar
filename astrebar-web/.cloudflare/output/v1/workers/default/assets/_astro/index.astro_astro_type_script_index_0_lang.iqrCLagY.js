@@ -1,1 +1,0 @@
-import{c as e,l as t,o as n}from"./store.CIJggztd.js";function r(){let r=document.getElementById(`homeAccountCardBtn`);r&&!r.dataset.bound&&(r.dataset.bound=`1`,r.addEventListener(`click`,()=>{n()?e(`personal`):t(!0)}))}r(),document.addEventListener(`astro:page-load`,r);
